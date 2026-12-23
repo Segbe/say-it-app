@@ -8,6 +8,7 @@
 | Transformers.js 4.3.2, `docs/vendor/transformers.min.js` | speech recognition | Apache-2.0, © Hugging Face (`docs/vendor/LICENSE-transformers.txt`) |
 | ONNX Runtime Web, `docs/vendor/ort-*` | speech recognition | MIT, © Microsoft (`docs/vendor/LICENSE-onnxruntime.txt`) |
 | Whisper Base (`onnx-community/whisper-base`, from OpenAI) | downloaded by the browser from Hugging Face on first use; not stored here | MIT |
+| LFM2.5 1.2B Instruct (Liquid AI, `LiquidAI/LFM2.5-1.2B-Instruct-ONNX`) | free conversations; downloaded by the browser from Hugging Face if the learner asks for it; not stored here | LFM Open License v1.0 |
 | Microsoft Fluent Emoji, `docs/pics/` | pictures to name | MIT, © Microsoft |
 | game-icons.net silhouettes, `docs/pics/` | recoloured | CC BY 3.0, author shown under each picture |
 

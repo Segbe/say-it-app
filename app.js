@@ -5,6 +5,7 @@
 // All data goes through ./api.js, which calls the open dictionaries directly
 // from the browser. In the data and in the code, `fr` is the French text and
 // `en` its English meaning.
+import { get } from './settings.js';
 import { api } from './api.js';
 import { h, $, parkFrames, unparkFrames } from './dom.js';
 import { withArticle } from './lexicon.js';
@@ -13,7 +14,9 @@ import { mountIdioms } from './idioms.js';
 import { scriptURL } from './trust.js';
 import { sayIt, stopListening } from './sayit.js';
 import { mountAtelier, paneUrl, noteUrl, parkAtelier, isSub, watchDue, SUBS } from './atelier.js';
-import { dailyCard, progressCard, initDaily, refreshDaily } from './daily.js';
+import { dailyCard, progressCard, initDaily, refreshDaily, openLevel } from './daily.js';
+import { mountSettings } from './settings-page.js';
+import { mountPage, pageTitle, welcome } from './pages.js';
 import { initSoundMap, openLesson } from './soundmap.js';
 import { pronMenu, mountPronPractice } from './pronpractice.js';
 import { playUrl, speak, stopAudio, isSlow, setSlow } from './audio.js';
@@ -285,7 +288,8 @@ function go(raw, from = '') {
 }
 
 // ---------------------------------------------------------------- modules
-// Four modules share the page: "Prononciation" (dictionary), "Verbes
+// Six modules share the page (settings: ?m=settings, plain pages:
+// ?m=info&p=…): "Prononciation" (dictionary), "Verbes
 // irréguliers" (?m=verbes), "Expressions" (?m=expressions) and "Atelier"
 // (?m=atelier, with its workshops in &s=…).
 function showModule(name) {
@@ -295,8 +299,10 @@ function showModule(name) {
   $('verbs').hidden = name !== 'verbs';
   $('idioms').hidden = name !== 'idioms';
   $('atelier').hidden = name !== 'atelier';
+  $('settings').hidden = name !== 'settings';
+  $('infos').hidden = name !== 'infos';
   for (const id of ['m-pron', 'm-verbs', 'm-idioms', 'm-atelier']) $(id).removeAttribute('aria-current');
-  $({ pron: 'm-pron', verbs: 'm-verbs', idioms: 'm-idioms', atelier: 'm-atelier' }[name]).setAttribute('aria-current', 'page');
+  $({ pron: 'm-pron', verbs: 'm-verbs', idioms: 'm-idioms', atelier: 'm-atelier' }[name])?.setAttribute('aria-current', 'page');
 }
 
 /**
@@ -308,18 +314,19 @@ function showModule(name) {
 const wordLookups = new Map();
 function lookupWord(word) {
   if (!wordLookups.has(word)) {
-    const p = api.word(word).then((r) => (r.ok ? r.data?.audio?.[0] || null : null)).catch(() => null);
+    const p = api.word(word).then((r) => (r.ok ? r.data?.audio || [] : [])).catch(() => []);
     wordLookups.set(word, p);
-    p.then((a) => { if (!a) wordLookups.delete(word); });
+    p.then((a) => { if (!a.length) wordLookups.delete(word); });
   }
   return wordLookups.get(word);
 }
 async function playWord(word, btn) {
   btn?.classList.add('busy');
-  const a = await within(lookupWord(word), 1200);
+  const all = await within(lookupWord(word), 1200);
+  const a = all?.find((x) => x.accent === get('accent').slice(3).toLowerCase()) || all?.[0];
   btn?.classList.remove('busy');
   if (a) return playUrl(api.audioSources(a), btn);
-  speak(word, 'fr-FR', btn);
+  speak(word, undefined, btn);
 }
 
 let verbsMounted = false;
@@ -346,6 +353,10 @@ document.addEventListener('dl:lesson', (e) => {
 
 // What is on screen, and where each module was left: its address, its title.
 // Switching modules parks a screen; coming back shows it as it was.
+const PLAIN = ['settings', 'infos'];
+let before = '';
+let settingsPage = null;
+const leave = () => navigate(before);
 let view = null; // { mod, key }
 const last = {};
 const scrolls = new Map();
@@ -360,9 +371,9 @@ const boxOf = (mod) => $(mod === 'pron' ? 'result' : mod);
  */
 function route({ fresh = false, open = false, back = false } = {}) {
   const params = new URLSearchParams(location.search);
-  const m = { workshop: 'atelier', expressions: 'idioms', verbs: 'verbs' }[params.get('m')] || 'pron';
+  const m = { workshop: 'atelier', expressions: 'idioms', verbs: 'verbs', settings: 'settings', info: 'infos' }[params.get('m')] || 'pron';
   const sub = m === 'atelier' && isSub(params.get('s')) ? params.get('s') : null;
-  const key = m === 'pron' ? `pron${location.search}` : m === 'atelier' ? `atelier/${sub || 'hub'}` : m;
+  const key = m === 'pron' ? `pron${location.search}` : m === 'atelier' ? `atelier/${sub || 'hub'}` : m === 'infos' ? `infos/${params.get('p')}` : m;
   if (view) {
     scrolls.set(view.key, window.scrollY);
     last[view.mod] = { ...last[view.mod], title: document.title };
@@ -372,6 +383,8 @@ function route({ fresh = false, open = false, back = false } = {}) {
     }
   }
   const same = view?.mod === m;
+  // Where "← Retour" goes: the last screen that wasn't one of the plain pages.
+  if (view && !PLAIN.includes(view.mod)) before = last[view.mod]?.url ?? '';
   const was = last[m];
   last[m] = { url: location.search };
   view = { mod: m, key };
@@ -391,6 +404,13 @@ function route({ fresh = false, open = false, back = false } = {}) {
     document.title = 'French verbs · Say it';
     kept = verbsMounted;
     if (!verbsMounted) { verbsMounted = true; mountVerbs($('verbs'), { playWord, prefetchWord: lookupWord, speak, openWord: (w) => go(w) }); }
+  } else if (m === 'settings') {
+    document.title = 'Settings · Say it';
+    settingsPage?.stop();
+    settingsPage = mountSettings($('settings'), { back: leave, level: () => openLevel(), backup: () => { navigate(''); $('progress')?.scrollIntoView({ block: 'center' }); } });
+  } else if (m === 'infos') {
+    document.title = `${pageTitle(params.get('p'))} · Say it`;
+    mountPage($('infos'), params.get('p'), leave);
   } else if (!fresh && was?.url === location.search) {
     kept = true;
     document.title = was.title || document.title;
@@ -503,7 +523,15 @@ window.addEventListener('popstate', () => route({ back: true }));
   top.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 }
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
+// Links inside the app (footer, settings tab) change the screen, not the page.
+document.addEventListener('click', (e) => {
+  const link = e.target.closest?.('a[href^="?m=settings"], a[href^="?m=info"]');
+  if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  e.preventDefault();
+  navigate(link.getAttribute('href'), { fresh: true });
+});
 route();
+welcome();
 
 // Installable app (Android "Add to home screen" / Play Store). The Trusted
 // Types policy (trust.js) accepts our service worker and the speech worker only.

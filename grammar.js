@@ -1,9 +1,10 @@
 // Workshop · Grammar: French grammar in short lessons (grammar.json, written in
 // data/grammar). A lesson shows the idea, the rules with examples to hear and
 // say, and the English trap; then a round of small games: choose, find the
-// mistake, put in order, sort, rewrite. Across lessons: a 60-second sprint, a
+// mistake, put in order, sort, rewrite. Across lessons: a timed sprint, a
 // mistake hunt and a check-up. Missed answers go to the reviews.
-import { h, stepDone, placeUrl } from './dom.js';
+import { get } from './settings.js';
+import { h, stepDone, placeUrl, live } from './dom.js';
 import { shuffle } from './bank.js';
 import { addReview, registerDeck } from './review.js';
 import { stopAudio } from './audio.js';
@@ -11,7 +12,6 @@ import { stopAudio } from './audio.js';
 const STORE = 'si.grammar.v1';
 const LEVELS = { 1: 'A1', 2: 'A2–B1', 3: 'B1–B2' };
 const NAMES = { pick: 'Choose', fix: 'Find the mistake', order: 'Put in order', write: 'Rewrite', sort: 'Sort' };
-const SPRINT = 60;
 // Official language bodies, for those who want the full rule.
 const REFS = {
   oqlf: ['Vitrine linguistique, Office québécois de la langue française', 'https://vitrinelinguistique.oqlf.gouv.qc.ca/banque-de-depannage-linguistique'],
@@ -34,7 +34,7 @@ function load() {
   return loading;
 }
 function progress() {
-  try { const p = JSON.parse(localStorage.getItem(STORE) || '{}'); return { stars: p.stars || {}, sprint: p.sprint || 0 }; } catch { return { stars: {}, sprint: 0 }; }
+  try { const p = JSON.parse(localStorage.getItem(STORE) || '{}'); return { stars: p.stars || {}, sprint: p.sprint || 0, sprints: p.sprints && typeof p.sprints === 'object' ? p.sprints : {} }; } catch { return { stars: {}, sprint: 0 }; }
 }
 function saveProgress(p) { try { localStorage.setItem(STORE, JSON.stringify(p)); } catch { /* private mode */ } }
 
@@ -186,7 +186,7 @@ function explain(e, ctx) {
 export async function mountGrammar(root, ctx) {
   let timer = 0;
   let part = null;
-  let pauseSprint = null; // while the 60 seconds are running
+  let pauseSprint = null; // while the clock is running
   const quiet = () => { clearInterval(timer); pauseSprint = null; stopAudio(); };
   const show = (...kids) => { quiet(); root.replaceChildren(h('div', { class: 'vhead' }, ctx.header()), ...kids.flat().filter(Boolean)); };
   const top = () => window.scrollTo({ top: 0 });
@@ -235,13 +235,14 @@ export async function mountGrammar(root, ctx) {
       next ? h('div', { class: 'row' }, button('primary big', `${done ? 'Continue' : 'Start'}: ${next.title}`, () => { lesson(next); top(); })) : null,
       h('div', { class: 'choices ggames' },
         game('', 'Check-up', 'Two questions per part: find out what to study.', checkup),
-        game('', 'Mistake hunt', 'Ten sentences, ten mistakes English speakers make.', () => round({ title: 'Mistake hunt', list: pickSome('fix', 10), again: () => round({ title: 'Mistake hunt', list: pickSome('fix', 10) }) })),
-        game('', '60-second sprint', p.sprint ? `Your record: ${p.sprint} right answers.` : 'As many right answers as you can.', sprint)),
+        game('', 'Mistake hunt', live(() => `${get('round')} sentences, ${get('round')} mistakes English speakers make.`), () => hunt()),
+        game('', live(() => `${long(get('sprint'))} sprint`), live(() => (record(progress(), get('sprint')) ? `Your record: ${record(progress(), get('sprint'))} right answers.` : 'As many right answers as you can.')), sprint)),
       search, chips, list,
       h('p', { class: 'note acredits' }, 'Lessons, examples and exercises written for Say it. Levels follow the Common European Framework (A1 to B2), the scale used by the official DELF diplomas. Further reading: the Vitrine linguistique of the Office québécois de la langue française and the Académie française.'));
     paint();
     for (const el of root.querySelectorAll('.pfill')) el.style.width = `${el.dataset.pct}%`;
   }
+  const hunt = () => round({ title: 'Mistake hunt', list: pickSome('fix', get('round')), again: hunt });
   const pickSome = (k, n) => shuffle([...exercises.values()].filter((e) => e.k === k)).slice(0, n);
 
   // -------------------------------------------------------------- lesson
@@ -353,7 +354,11 @@ export async function mountGrammar(root, ctx) {
   }
 
   // -------------------------------------------------------------- sprint
+  /** One record for each length (one minute: the first one, `sprint`). */
+  const record = (p, n) => (n === 60 ? p.sprint : p.sprints?.[n]) || 0;
+  const long = (n) => (n < 60 ? `${n}-second` : `${n / 60}-minute`);
   function sprint() {
+    const SPRINT = get('sprint');
     const list = shuffle([...exercises.values()].filter((e) => e.k === 'pick'));
     let i = 0;
     let ok = 0;
@@ -369,10 +374,11 @@ export async function mountGrammar(root, ctx) {
     const finish = () => {
       over = true;
       const p = progress();
-      const record = ok > p.sprint;
-      if (record) { p.sprint = ok; saveProgress(p); }
-      show(h('section', { class: 'card result gresult' }, h('p', { class: 'note' }, '60-second sprint'), h('p', { class: 'big-score' }, String(ok)),
-        h('p', {}, record ? 'New record!' : `Your record: ${p.sprint}.`),
+      const was = record(p, SPRINT);
+      const better = ok > was;
+      if (better) { if (SPRINT === 60) p.sprint = ok; else p.sprints[SPRINT] = ok; saveProgress(p); }
+      show(h('section', { class: 'card result gresult' }, h('p', { class: 'note' }, `${long(SPRINT)} sprint`), h('p', { class: 'big-score' }, String(ok)),
+        h('p', {}, better ? 'New record!' : `Your record: ${was}.`),
         h('div', { class: 'row gmid' }, button('primary', 'Play again', sprint), button('ghost', 'All lessons', () => { map(); top(); }))),
       missed.length ? h('section', { class: 'card' }, h('h2', {}, 'To look at again'), missed.map((e) => h('div', { class: 'gmiss' }, explain(e, ctx)))) : null);
       top();

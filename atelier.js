@@ -19,8 +19,8 @@ import { officialLinks } from './official.js';
 
 export const SUBS = [
   { id: 'sounds', title: 'The sounds', glyph: 'ʁ', desc: 'U or ou, an or on, the French r… See the mouth, hear the difference, say it. And your own sound map.', mount: mountSounds, stat: '19 sounds' },
-  { id: 'roleplay', title: 'Role-plays', glyph: '…', desc: 'At the café, the doctor’s, the town hall, a job interview: they speak, you answer out loud.', mount: mountRoleplay, stat: '14 scenes' },
-  { id: 'terms', title: 'Words for real life', glyph: '“”', desc: 'Doctor, flat, payslip, train: the words and sentences daily life in France asks for, checked against official sites.', mount: mountTerms, stat: '240 words · 105 sentences' },
+  { id: 'roleplay', title: 'Role-plays', glyph: '…', desc: 'At the café, the doctor’s, the town hall, a job interview: they speak, you answer out loud.', mount: mountRoleplay, stat: '18 scenes' },
+  { id: 'terms', title: 'Words for real life', glyph: '“”', desc: 'Doctor, flat, payslip, train: the words and sentences daily life in France asks for, checked against official sites.', mount: mountTerms, stat: '261 words · 113 sentences' },
   { id: 'grammar', title: 'Grammar', glyph: 'le', desc: 'French grammar from A1 to B2 in one-minute lessons and games, with the traps English sets.', mount: mountGrammar, stat: '68 lessons · 368 exercises' },
   { id: 'fauxamis', title: 'False friends', glyph: '≠', desc: 'Actuellement is not “actually”. Lookalikes that fool English speakers.', bank: fauxamisBank, store: 'si.fauxamis.v1', unit: 'words' },
   { id: 'pictures', title: 'What is this called?', glyph: '?', desc: 'A picture, a few seconds: name it in French, with le or la. Drawings, silhouettes and real photos.', mount: mountPictures, stat: '2,161 pictures · 25 themes' },
@@ -158,7 +158,7 @@ registerDeck({
   flash: (v, ctx) => {
     const say = (text) => {
       const b = h('button', { type: 'button', class: 'form-btn', 'aria-label': `Listen: “${text}”` }, h('span', { class: 'mini-ic', 'aria-hidden': 'true' }));
-      b.addEventListener('click', () => ctx.speak(text, 'fr-FR', b));
+      b.addEventListener('click', () => ctx.speak(text, undefined, b));
       return withSayIt(b, text, { mini: true });
     };
     const forms = [v.t.PR[0] || v.t.PR[2], v.t.PR[3], v.t.PC[0] || v.t.PC[2], v.t.FU[0] || v.t.FU[2]].filter(Boolean);

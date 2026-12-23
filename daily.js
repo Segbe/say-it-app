@@ -2,6 +2,7 @@
 // from what this device already knows and at the learner's level (level.js):
 // cards due, a grammar lesson, a round of pictures, three sentences to say. A day counts when the four are done.
 // The workshops announce finished work with a "dl:step" event.
+import { get, chosen } from './settings.js';
 import { h } from './dom.js';
 import { reviewCounts, today } from './review.js';
 import { sayButton } from './sentences.js';
@@ -11,8 +12,6 @@ import { SKILLS, NAMES, SENTENCE, readLevel, levelOf, choose, common, adapt, pic
 import { backupCard, backupDue, saveCopy, snoozeBackup, protect } from './backup.js';
 
 const STORE = 'si.daily.v1';
-const SAY = 3;
-const MAX_REVIEW = 10;
 export const STEPS = ['review', 'grammar', 'pictures', 'say'];
 
 // ---------------------------------------------------------- pure (tested)
@@ -21,11 +20,11 @@ export function forDay(p, day, due) {
   const days = Array.isArray(p?.days) ? p.days.filter(Number.isInteger) : [];
   const lv = readLevel(p?.lv);
   if (p && p.day === day) return { lv, ...(p.plan && typeof p.plan === 'object' ? { plan: p.plan } : {}), day, goal: Number.isInteger(p.goal) ? p.goal : 0, done: { ...(p.done || {}) }, days };
-  return { lv, day, goal: Math.min(MAX_REVIEW, due), done: {}, days };
+  return { lv, day, goal: Math.min(get('dayCards'), due), done: {}, days };
 }
 export function isDone(p, step) {
   const n = Number(p.done[step]) || 0;
-  return n >= (step === 'review' ? p.goal : step === 'say' ? SAY : 1);
+  return n >= (step === 'review' ? p.goal : step === 'say' ? get('daySay') : 1);
 }
 export const allDone = (p) => STEPS.every((s) => isDone(p, s));
 /** Days in a row, up to today (or yesterday, if today isn't finished yet). */
@@ -36,8 +35,8 @@ export function streak(days, day) {
   while (set.has(d)) { n++; d--; }
   return n;
 }
-/** Three sentences a day, going round the whole list before repeating. */
-export function pickDaily(list, day, n = SAY) {
+/** The day's sentences, going round the whole list before repeating. */
+export function pickDaily(list, day, n = get('daySay')) {
   const step = [37, 41, 43].find((s) => list.length % s) || 1;
   return Array.from({ length: Math.min(n, list.length) }, (_, i) => list[((day * n + i) * step) % list.length]);
 }
@@ -84,8 +83,8 @@ const lvl = (p, s) => NAMES[levelOf(p.lv, s)];
 const TEXT = {
   review: (p) => (p.goal ? [`Review ${p.goal} card${p.goal > 1 ? 's' : ''}`, 'Your mistakes, at the right time'] : ['Reviews', 'Nothing to review today']),
   grammar: (p) => { const u = lessonOf(p); return u ? [u[1], `Grammar · ${NAMES[u[2]]}`] : ['A grammar lesson', `${lvl(p, 'grammar')} · one minute, then a game`]; },
-  pictures: (p) => ['Ten pictures to name', `${lvl(p, 'pictures')} · What is this called?`],
-  say: (p) => ['Three sentences to say', `${lvl(p, 'say')} · listen, then your turn`],
+  pictures: (p) => [`${{ 5: 'Five', 10: 'Ten', 15: 'Fifteen', 20: 'Twenty' }[get('round')]} pictures to name`, `${lvl(p, 'pictures')} · What is this called?`],
+  say: (p) => [{ 1: 'One sentence to say', 3: 'Three sentences to say', 5: 'Five sentences to say', 10: 'Ten sentences to say' }[get('daySay')], `${lvl(p, 'say')} · listen, then your turn`],
 };
 const SKILL = { grammar: 'Grammar', pictures: 'Vocabulary', say: 'Speaking' };
 const SUB = { review: 'revisions', grammar: 'grammar', pictures: 'pictures' };
@@ -141,12 +140,12 @@ function open(step) {
   if (l) document.dispatchEvent(new CustomEvent('dl:lesson', { detail: { sub: SUB[step], id: l } })); else nav(SUB[step]);
 }
 
-/** Three sentences of the level; one of them works on the learner's weakest sound. */
+/** The day's sentences, at the level; one of them works on the learner's weakest sound. */
 function sayPanel(level) {
   const box = h('div', { class: 'dsay' }, h('p', { class: 'note' }, 'Loading…'));
   Promise.all([soundOfDay().catch(() => null), loadBank()]).then(([sod, d]) => {
     const list = pickDaily(d.say[level], today()).map((s) => ({ s, level }));
-    if (sod) list[SAY - 1] = { s: pickDaily(sod.list, today(), 1)[0], why: `For you: ${sod.title.charAt(0).toLowerCase()}${sod.title.slice(1)}` };
+    if (sod && list.length > 1) list[list.length - 1] = { s: pickDaily(sod.list, today(), 1)[0], why: `For you: ${sod.title.charAt(0).toLowerCase()}${sod.title.slice(1)}` };
     const spoken = new Set();
     const scene = pickScene(d.scenes, stored('si.roleplay.v1', 'best'), level, today());
     box.replaceChildren(...list.map((x) => {
@@ -198,6 +197,7 @@ export function dailyCard() {
   const foot = h('div', {});
   let panel = null;
   let panelLevel = 0;
+  let panelSay = 0;
   const change = (fn) => {
     const p = load();
     const focus = document.activeElement?.dataset?.n || document.activeElement?.id;
@@ -217,7 +217,7 @@ export function dailyCard() {
     const next = STEPS.find((s) => !isDone(p, s));
     const week = Array.from({ length: 7 }, (_, i) => p.day - 6 + i);
     headline.replaceChildren(
-      h('div', {}, h('h2', {}, next ? 'Today · 10 minutes' : 'Bravo, day complete!'),
+      h('div', {}, h('h2', {}, next ? (['round', 'daySay', 'dayCards'].some(chosen) ? 'Today' : 'Today · 10 minutes') : 'Bravo, day complete!'),
         h('p', {}, n ? `🔥 ${n} day${n > 1 ? 's' : ''} in a row` : 'Four small steps. Start your streak!')),
       h('div', { class: 'dweek', role: 'img', 'aria-label': `${week.filter((d) => p.days.includes(d)).length} complete days out of the last 7` },
         week.map((d) => h('span', { class: `${p.days.includes(d) ? 'on' : ''}${d === p.day ? ' now' : ''}` }, 'TFSSMTW'[((d % 7) + 7) % 7]))));
@@ -231,12 +231,12 @@ export function dailyCard() {
       const [title, sub] = TEXT[s](p);
       const ok = isDone(p, s);
       const c = Number(p.done[s]) || 0;
-      const part = !ok && c && s !== 'grammar' && s !== 'pictures' ? ` · ${c} / ${s === 'say' ? SAY : p.goal}` : '';
+      const part = !ok && c && s !== 'grammar' && s !== 'pictures' ? ` · ${c} / ${s === 'say' ? get('daySay') : p.goal}` : '';
       const b = h('button', { type: 'button', class: `dstep${ok ? ' done' : ''}${s === next ? ' next' : ''}` },
         h('span', { class: 'dtick', 'aria-hidden': 'true' }), h('span', {}, h('strong', {}, title), h('small', {}, sub + part)), h('span', { class: 'sr' }, ok ? 'done' : 'to do'), h('span', { class: 'dgo', 'aria-hidden': 'true' }, ok ? '' : s === next ? 'Start' : '→'));
       b.addEventListener('click', () => { if (s === 'say') { sayOpen = !sayOpen; paint(); } else open(s); });
       const li = h('li', {}, b);
-      if (s === 'say') { const l = levelOf(p.lv, 'say'); if (sayOpen) { if (!panel || (panelLevel !== l && !c)) { panel = sayPanel(l); panelLevel = l; } li.append(panel); } else panel = null; b.setAttribute('aria-expanded', String(sayOpen)); }
+      if (s === 'say') { const l = levelOf(p.lv, 'say'); if (sayOpen) { if (!panel || (panelLevel !== l && !c) || panelSay !== get('daySay')) { panel = sayPanel(l); panelLevel = l; panelSay = get('daySay'); } li.append(panel); } else panel = null; b.setAttribute('aria-expanded', String(sayOpen)); }
       return li;
     }));
     foot.replaceChildren(...(backupDue() ? [h('div', { class: 'dremind' }, h('p', {}, 'Your progress has no recent copy. One small file keeps it safe.'),
@@ -262,6 +262,14 @@ export function progressCard() {
     requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
   }
   return el;
+}
+
+/** The settings page sends here to choose a level. */
+export function openLevel() {
+  levelOpen = true;
+  nav(null);
+  repaint();
+  document.querySelector('.dlevel')?.scrollIntoView({ block: 'center' });
 }
 
 /** app.js gives the way to a workshop (nav('grammar')) or home (nav(null)). */

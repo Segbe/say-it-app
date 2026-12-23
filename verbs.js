@@ -5,7 +5,8 @@
 //    tap to hear any form.
 //  • Practise: (1) type a form ("nous" of prendre, present); (2) translate a
 //    sentence and say which tense you used. Progress stays on this device.
-import { h } from './dom.js';
+import { get } from './settings.js';
+import { h, live } from './dom.js';
 import { sayButton, humanSentences, loadSentences } from './sentences.js';
 import { watchCards } from './prefetch.js';
 import { addReview, reviewToggle } from './review.js';
@@ -69,7 +70,7 @@ const keyForms = (v) => [v.t.PR[0], v.t.PC[0]];
 
 function listenButton(text, label) {
   const b = h('button', { type: 'button', class: 'form-btn', 'aria-label': `Listen: “${text}”` }, h('span', { class: 'mini-ic', 'aria-hidden': 'true' }), label ?? text);
-  b.addEventListener('click', () => (/\s|'/.test(text) ? ctx.speak(text, 'fr-FR', b) : ctx.playWord(text, b)));
+  b.addEventListener('click', () => (/\s|'/.test(text) ? ctx.speak(text, undefined, b) : ctx.playWord(text, b)));
   return withSayIt(b, text, { mini: true });
 }
 
@@ -110,7 +111,7 @@ function table(v) {
     body.replaceChildren(...v.t[k].map((f, i) => {
       if (!f) return null;
       const play = h('button', { type: 'button', class: 'form-btn', 'aria-label': `Listen: “${f}”` }, h('span', { class: 'mini-ic', 'aria-hidden': 'true' }));
-      play.addEventListener('click', () => ctx.speak(f, 'fr-FR', play));
+      play.addEventListener('click', () => ctx.speak(f, undefined, play));
       return h('tr', {}, h('th', { scope: 'row', class: 'sr' }, PERSONS[i]), h('td', { lang: 'fr' }, f), h('td', {}, play));
     }).filter(Boolean));
   };
@@ -221,15 +222,15 @@ function pickForm(name, tenses) {
 function practiceSetup() {
   const verbs = practiceVerbs();
   const choice = (title, desc, fn) => { const b = h('button', { type: 'button', class: 'choice' }, h('strong', {}, title), h('span', {}, desc)); b.addEventListener('click', fn); return b; };
-  const forms = (tenses) => () => { const list = shuffle([...verbs]); while (list.length < 10) list.push(...shuffle([...verbs])); startRun('forms', list.slice(0, 12).map((n) => pickForm(n, tenses))); };
+  const forms = (tenses) => () => { const list = shuffle([...verbs]); while (list.length < get('round')) list.push(...shuffle([...verbs])); startRun('forms', list.slice(0, get('round')).map((n) => pickForm(n, tenses))); };
   return [
-    h('p', { class: 'note' }, 'Pick a family (or all the verbs), then an exercise.'),
+    h('p', { class: 'note' }, 'Pick a family (or all the verbs), then an exercise of ', live(() => String(get('round'))), ' questions.'),
     h('div', { class: 'stickybar' }, groupChips(state.practiceGroup, (n) => { state.practiceGroup = n; render(); }, true)),
     h('div', { class: 'choices' },
-      choice('Present', 'Write the right form for je, tu, nous… Twelve questions.', forms(['PR'])),
+      choice('Present', 'Write the right form for je, tu, nous…', forms(['PR'])),
       choice('Passé composé', 'Avoir or être? And which past participle?', forms(['PC'])),
       choice('All the tenses', 'Imperfect, future, conditional and subjunctive too.', forms(['PR', 'PC', 'IM', 'FU', 'CO', 'SU'])),
-      choice('Translation', 'Translate 10 sentences into French and say which tense you used.', () => startRun('translate', shuffle(verbs.flatMap((n) => data.data[n].ex.map((e) => ({ ...e, inf: n })))).slice(0, 10)))),
+      choice('Translation', live(() => `Translate ${get('round')} sentences into French and say which tense you used.`), () => startRun('translate', shuffle(verbs.flatMap((n) => data.data[n].ex.map((e) => ({ ...e, inf: n })))).slice(0, get('round'))))),
   ];
 }
 

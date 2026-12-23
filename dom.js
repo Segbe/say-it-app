@@ -18,6 +18,18 @@ export function parkFrames(el) {
 }
 export function unparkFrames(el) { for (const hole of el.querySelectorAll('.fhole')) if (hole.frame) hole.replaceWith(hole.frame); }
 
+/** Text that depends on a setting: written again when one changes. */
+const lives = new Set();
+export function live(text) {
+  const el = h('span', {}, text());
+  lives.add(new WeakRef(Object.assign(el, { again: text })));
+  return el;
+}
+globalThis.document?.addEventListener?.('dl:setting', () => { for (const r of lives) { const el = r.deref(); if (el) el.textContent = el.again(); else lives.delete(r); } });
+
+/** Finishing a whole conversation or lesson counts for all the sentences of the day. */
+export const WHOLE = 99;
+
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {

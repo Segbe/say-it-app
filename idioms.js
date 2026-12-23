@@ -12,7 +12,7 @@ const spoken = (it) => it.fr;
 export function listenButton(ctx, text, label = 'Listen') {
   const b = h('button', { type: 'button', class: 'form-btn', 'aria-label': `Listen: “${text}”` },
     h('span', { class: 'mini-ic', 'aria-hidden': 'true' }), label);
-  b.addEventListener('click', () => ctx.speak(text, 'fr-FR', b));
+  b.addEventListener('click', () => ctx.speak(text, undefined, b));
   return withSayIt(b, text);
 }
 

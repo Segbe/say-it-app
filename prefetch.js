@@ -2,6 +2,8 @@
 // scrolls, the cards on screen and the next few (about 6) start loading their
 // sentences, recordings and video clips in the background, two at a time so
 // the sources aren't flooded. Opening a card then shows its media at once.
+import { get } from './settings.js';
+
 const queue = [];
 let active = 0;
 const MAX = 2;
@@ -31,7 +33,7 @@ export function watchCards(cards, ahead = 6) {
   const list = [...cards];
   // Slow connections: fetch less ahead.
   const conn = navigator.connection;
-  if (conn?.saveData || /2g/.test(conn?.effectiveType || '')) return () => {};
+  if (!get('ahead') || conn?.saveData || /2g/.test(conn?.effectiveType || '')) return () => {};
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
@@ -49,6 +51,7 @@ export function watchCards(cards, ahead = 6) {
 
 /** Warm the browser cache for a few pictures. */
 export function preloadImages(urls) {
+  if (!get('ahead')) return;
   for (const u of urls.filter(Boolean).slice(0, 3)) {
     const img = new Image();
     img.decoding = 'async';

@@ -3,7 +3,8 @@
 //  • Focus: English stresses a word, French moves it to the front with
 //    "c'est… qui / que"; find the meaning, or the sentence that says it.
 //  • Up or down: does the voice go up or down at the end?
-import { h } from './dom.js';
+import { get } from './settings.js';
+import { h, live } from './dom.js';
 import { addReview, registerDeck } from './review.js';
 import { shuffle } from './bank.js';
 import { withSayIt } from './sayit.js';
@@ -64,7 +65,7 @@ function rulesCard(v) {
 
 // --------------------------------------------------------------- quizzes
 function tagQuestions() {
-  return shuffle([...data.tags]).slice(0, 10).map((t) => ({ kind: 'tag', item: t, right: t.tag, options: shuffle([t.tag, ...t.wrong]) }));
+  return shuffle([...data.tags]).slice(0, get('round')).map((t) => ({ kind: 'tag', item: t, right: t.tag, options: shuffle([t.tag, ...t.wrong]) }));
 }
 
 function stressQuestions() {
@@ -77,11 +78,11 @@ function stressQuestions() {
         : { kind: 'word', g, x, right: x.s, options: shuffle([x.s, ...others.map((y) => y.s)]) });
     }
   }
-  return shuffle(out).slice(0, 10);
+  return shuffle(out).slice(0, get('round'));
 }
 
 function toneQuestions() {
-  return shuffle([...data.tones]).slice(0, 10).map((t) => ({ kind: 'tone', item: t, right: t.tone, options: ['up', 'down', 'updown'] }));
+  return shuffle([...data.tones]).slice(0, get('round')).map((t) => ({ kind: 'tone', item: t, right: t.tone, options: ['up', 'down', 'updown'] }));
 }
 
 /** The sentence with its focus in bold: "C'est *Paul* qui a payé." */
@@ -193,7 +194,7 @@ export async function mountIntonation(root, ctx) {
     const head = h('div', { class: 'vhead' }, ctx.header(), h('p', { class: 'note' }, 'The music of the sentence: the little answers, the word you point at, the voice that goes up or down.'), tabs);
     let body;
     if (!state.run) {
-      const go = h('button', { type: 'button', class: 'primary big' }, 'Practise (10 questions)');
+      const go = h('button', { type: 'button', class: 'primary big' }, 'Practise (', live(() => String(get('round'))), ' questions)');
       go.addEventListener('click', () => { start(); render(); });
       body = [rulesCard(VIEWS[state.view]), h('section', { class: 'card' }, h('h2', {}, 'Examples'), examples(ctx)), h('div', { class: 'row' }, go)];
     } else if (state.run.i >= state.run.qs.length) body = results(render);

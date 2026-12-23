@@ -3,7 +3,8 @@
 //  • Comprendre: each sentence as written, then as heard, and why.
 //  • Dictée: listen, type what you hear, see word by word what you got.
 //    "I'm" and "I am", "gonna" and "going to" both count as right.
-import { h } from './dom.js';
+import { get } from './settings.js';
+import { h, live } from './dom.js';
 import { watchCards } from './prefetch.js';
 import { addReview, registerDeck, reviewToggle } from './review.js';
 import { shuffle } from './bank.js';
@@ -80,7 +81,7 @@ function learnView(ctx, render) {
 }
 
 function startDictation(ids) {
-  state.run = { items: shuffle([...ids]).slice(0, 10).map((id) => byId.get(id)), i: 0, score: 0, wrong: [], checked: false, plays: 0 };
+  state.run = { items: shuffle([...ids]).slice(0, get('round')).map((id) => byId.get(id)), i: 0, score: 0, wrong: [], checked: false, plays: 0 };
 }
 
 function dictSetup(render) {
@@ -92,7 +93,7 @@ function dictSetup(render) {
     return b;
   }));
   const ids = state.dictCat ? catOf(state.dictCat).ids : data.items.map((x) => x.id);
-  const go = h('button', { type: 'button', class: 'primary big' }, `Start the dictation (${Math.min(10, ids.length)} sentences)`);
+  const go = h('button', { type: 'button', class: 'primary big' }, live(() => `Start the dictation (${Math.min(get('round'), ids.length)} sentences)`));
   go.addEventListener('click', () => { startDictation(ids); render(); });
   return [
     h('section', { class: 'card dhow' },

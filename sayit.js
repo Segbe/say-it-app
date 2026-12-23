@@ -3,13 +3,16 @@
 //
 //   [🎙 Say it]  →  [● Listening…]  →  [Checking…]  →  [ 92  Excellent / “dessous” ]
 //
-// Tap again to retry. Speech recognition runs on the device (stt-worker.js:
-// Whisper Base via Transformers.js); the recording never leaves the phone.
-// The first use downloads the recogniser once; the button shows "Loading n%".
+// Tap again to retry. The learner chooses who listens (online.js): online
+// (Whisper large, better with accents) or the device itself (stt-worker.js:
+// Whisper Base via Transformers.js, downloaded once: "Loading n%"). When the
+// first can't answer, the second takes over if it is already there.
 import { h } from './dom.js';
 import { scoreSpeech, verdict } from './score.js';
 import { stopAudio } from './audio.js';
 import { scriptURL } from './trust.js';
+import { get } from './settings.js';
+import { chooseVoice, voiceChoice, voiceOnline, hearOnline } from './online.js';
 
 const READY_KEY = 'si.stt.v1';
 const supported = Boolean(globalThis.navigator?.mediaDevices?.getUserMedia && globalThis.MediaRecorder && globalThis.Worker && globalThis.WebAssembly && globalThis.OfflineAudioContext);
@@ -64,6 +67,14 @@ function warmUp() {
   return loadPromise;
 }
 
+/** Samples → words, by the ear the learner chose. */
+async function understand(audio) {
+  if (voiceOnline()) {
+    try { return await hearOnline(audio); } catch (e) { if (e.message !== 'daily limit' && !wasReady()) throw e; }
+  }
+  if (!ready) await warmUp();
+  return transcribe(audio);
+}
 function transcribe(audio) {
   const id = nextId++;
   return new Promise((resolve, reject) => {
@@ -74,7 +85,7 @@ function transcribe(audio) {
 
 // Once the recogniser has been downloaded, get it ready quietly when the
 // browser is idle, so the first "Say it" of the visit answers fast.
-if (supported && wasReady() && !navigator.connection?.saveData) {
+if (supported && wasReady() && voiceChoice() === 'phone' && !navigator.connection?.saveData) {
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 2500));
   idle(() => warmUp().catch(() => {}), { timeout: 8000 });
 }
@@ -83,14 +94,14 @@ if (supported && wasReady() && !navigator.connection?.saveData) {
 let active = null; // the button currently listening (only one at a time)
 
 /**
- * Record until the speaker stops (0.8 s of silence after speech), or maxMs,
+ * Record until the speaker stops (pauseMs of silence after speech), or maxMs,
  * or stop() is called. Resolves to 16 kHz mono samples, or null if nothing
  * was said.
  */
-function record({ maxMs, onLevel }) {
+function record({ maxMs, pauseMs = 1000, onLevel }) {
   let stopNow;
   const done = (async () => {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     const ctx = new AudioContext();
     const src = ctx.createMediaStreamSource(stream);
     const an = ctx.createAnalyser();
@@ -103,7 +114,7 @@ function record({ maxMs, onLevel }) {
     const stopped = new Promise((r) => { rec.onstop = r; });
     rec.start();
     const t0 = performance.now();
-    let floor = 0.01;
+    let floor = 0.006; // the room's own noise: follows the quietest moments, so speaking at once is fine
     let spoke = false;
     let lastVoice = 0;
     await new Promise((resolve) => {
@@ -115,11 +126,11 @@ function record({ maxMs, onLevel }) {
         for (const v of buf) sum += v * v;
         const rms = Math.sqrt(sum / buf.length);
         const t = performance.now() - t0;
-        if (t < 250) floor = Math.max(floor, rms); // room noise at the start
-        const voice = rms > Math.max(0.02, floor * 2.5);
+        floor = rms < floor ? Math.max(0.002, rms) : Math.min(0.03, floor * 1.012);
+        const voice = rms > Math.max(0.011, floor * 2.5);
         if (voice) { spoke = true; lastVoice = t; }
         onLevel?.(Math.min(1, rms * 8));
-        if ((spoke && t - lastVoice > 800) || t > maxMs || (!spoke && t > 6000)) { resolve(); return; }
+        if ((spoke && t - lastVoice > pauseMs) || t > maxMs || (!spoke && t > 8000)) { resolve(); return; }
         setTimeout(tick, 50);
       };
       tick();
@@ -146,19 +157,21 @@ function record({ maxMs, onLevel }) {
   return { done, stop: () => stopNow?.() };
 }
 
-/** Cut the silence before and after the speech (keeps 0.2 s of margin). */
+/** Cut the silence before and after the speech (keeps 0.3 s of margin). */
 function trim(x) {
   const win = 320; // 20 ms
   let peak = 0;
   for (const v of x) peak = Math.max(peak, Math.abs(v));
-  const thr = peak * 0.08;
+  const thr = peak * 0.04;
   let a = 0;
   let b = x.length;
   for (let i = 0; i + win < x.length; i += win) { if (x.slice(i, i + win).some((v) => Math.abs(v) > thr)) { a = i; break; } }
   for (let i = x.length - win; i > 0; i -= win) { if (x.slice(i, i + win).some((v) => Math.abs(v) > thr)) { b = i + win; break; } }
-  a = Math.max(0, a - 3200);
-  b = Math.min(x.length, b + 3200);
-  return x.slice(a, b);
+  a = Math.max(0, a - 4800);
+  b = Math.min(x.length, b + 4800);
+  // A soft voice is brought up to a normal level.
+  const gain = peak > 0 ? Math.min(8, 0.9 / peak) : 1;
+  return x.slice(a, b).map((v) => v * gain);
 }
 
 // ------------------------------------------------------------ results
@@ -218,7 +231,8 @@ export function sayIt(text, { mini = false } = {}) {
     if (active && active !== api) active.cancel();
     active = api;
     try {
-      if (!ready) {
+      if (!await chooseVoice()) { if (active === api) active = null; return; }
+      if (!ready && !voiceOnline()) {
         paint('loading', 'Loading', '', 'Loading the speech recogniser');
         const onP = (f) => { if (state === 'loading') { b.style.setProperty('--p', `${Math.round(f * 100)}%`); label.textContent = mini ? '' : `Loading ${Math.round(f * 100)}%`; } };
         progressListeners.add(onP);
@@ -232,7 +246,7 @@ export function sayIt(text, { mini = false } = {}) {
       if (active !== api) return;
       if (!audio) { fail('No sound', 'Nothing heard. Check the microphone and tap to try again.'); return; }
       paint('thinking', 'Checking…', '', 'Checking your pronunciation');
-      const heard = await transcribe(audio);
+      const heard = await understand(audio);
       if (active !== api) return;
       const r = scoreSpeech(target, heard);
       const prev = best.get(target);
@@ -267,7 +281,8 @@ export const canRecognise = () => supported;
 /** Get the recogniser ready (download the first time); onProgress(0..1). */
 export async function prepareRecognition(onProgress) {
   if (!supported) throw new Error('unsupported');
-  if (ready) return;
+  if (!await chooseVoice()) throw Object.assign(new Error('closed'), { name: 'AbortError' });
+  if (ready || voiceOnline()) return;
   if (onProgress) progressListeners.add(onProgress);
   try { await warmUp(); } finally { if (onProgress) progressListeners.delete(onProgress); }
 }
@@ -277,16 +292,17 @@ export const stopListening = () => active?.cancel();
 
 /**
  * Listen once: records until the speaker stops or maxMs, then transcribes.
+ * talk: free speech: longer pauses allowed, to look for a word.
  * Returns { done: Promise<string|null>, stop() } (null: nothing was said).
  */
-export function hearOnce({ maxMs, onLevel, onThinking } = {}) {
+export function hearOnce({ maxMs, talk = false, onLevel, onThinking } = {}) {
   stopAudio();
   if (active) active.cancel();
-  const s = record({ maxMs, onLevel });
+  const s = record({ maxMs, onLevel, ...(talk ? { pauseMs: get('talkPause') } : {}) });
   const done = s.done.then(async (audio) => {
     if (!audio) return null;
     onThinking?.();
-    return transcribe(audio);
+    return understand(audio);
   });
   return { done, stop: s.stop };
 }

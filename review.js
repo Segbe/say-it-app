@@ -6,11 +6,11 @@
 // one box, "À revoir" sends it back to box 0. The next review comes after
 // 0, 1, 3, 7, 16 then 35 days; after box 5 the card counts as learned.
 // Everything stays on this device (localStorage).
-import { h, stepDone } from './dom.js';
+import { h, stepDone, live } from './dom.js';
+import { get } from './settings.js';
 
 const STORE = 'si.review.v1';
 const WAIT = [0, 1, 3, 7, 16, 35];
-const MAX_SESSION = 20;
 
 // ------------------------------------------------------------ storage
 export const today = () => {
@@ -108,7 +108,7 @@ async function dueCards() {
     }
   }
   // Oldest boxes first, then mixed.
-  return shuffle(out).slice(0, MAX_SESSION);
+  return shuffle(out).slice(0, get('cards'));
 }
 
 function nextDueText() {
@@ -135,7 +135,7 @@ export function mountReview(root, ctx) {
   const render = async () => {
     if (!session) {
       const { due, total } = reviewCounts();
-      const start = h('button', { type: 'button', class: 'primary big' }, due ? `Review ${Math.min(due, MAX_SESSION)} card${due > 1 ? 's' : ''}` : 'Nothing to review today');
+      const start = h('button', { type: 'button', class: 'primary big' }, due ? live(() => `Review ${Math.min(due, get('cards'))} card${due > 1 ? 's' : ''}`) : 'Nothing to review today');
       start.disabled = !due;
       start.addEventListener('click', async () => {
         start.disabled = true;

@@ -1,23 +1,23 @@
 // Atelier · Mots de la vie: vocabulary packs for real situations (health, pay,
 // money) with ready-made sentences, a game per pack, and the role-plays that
 // use the words. Words that differ are marked UK or Australia.
+import { get } from './settings.js';
 import { h, stepDone, placeUrl } from './dom.js';
 import { shuffle, fold } from './bank.js';
 import { addReview, registerDeck } from './review.js';
 import { sayButton } from './sentences.js';
 
 const STORE = 'si.terms.v1';
-const ROUND = 10;
 const WHERE = { CA: 'Québec', BE: 'Belgium', CH: 'Switzerland' };
 let data = null;
 let loading = null;
-const get = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+const json = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 function load() {
-  loading ||= Promise.all([get('terms.json'), get('roleplay.json')]).then(([d, r]) => { data = { ...d, scenes: r.scenes }; return data; }).catch((e) => { loading = null; throw e; });
+  loading ||= Promise.all([json('terms.json'), json('roleplay.json')]).then(([d, r]) => { data = { ...d, scenes: r.scenes }; return data; }).catch((e) => { loading = null; throw e; });
   return loading;
 }
 const isObj = (v) => v && typeof v === 'object';
-const progress = () => { try { const p = JSON.parse(localStorage.getItem(STORE) || '{}'); return { best: isObj(p.best) ? p.best : {}, where: WHERE[p.where] ? p.where : '' }; } catch { return { best: {}, where: '' }; } };
+const progress = () => { try { const p = JSON.parse(localStorage.getItem(STORE) || '{}'); return { best: isObj(p.best) ? p.best : {} }; } catch { return { best: {} }; } };
 const save = (p) => { try { localStorage.setItem(STORE, JSON.stringify(p)); } catch { /* private mode */ } };
 const btn = (cls, t, fn) => h('button', { type: 'button', class: cls, onclick: fn }, t);
 const stars = (n) => h('span', { class: 'gstars', role: 'img', 'aria-label': `${n} of 3 stars` }, [1, 2, 3].map((i) => h('span', { class: i <= n ? 'on' : '' }, '★')));
@@ -39,8 +39,7 @@ export async function mountTerms(root, ctx) {
     show(h('p', {}, 'The words could not be loaded.'), h('div', { class: 'row' }, btn('primary', 'Try again', () => mountTerms(root, ctx))));
     return;
   }
-  let where = progress().where;
-  const words = (p) => p.terms.filter((t) => !where || !t.c || t.c === where);
+  const words = (p) => p.terms;
   const packs = () => data.packs.filter((p) => words(p).length >= 6);
 
   const card = (t) => h('article', { class: 'tcard' },
@@ -52,7 +51,6 @@ export async function mountTerms(root, ctx) {
   function menu() {
     setUrl(null);
     const best = progress().best;
-    const seg = (v, t) => { const b = btn('seg', t, () => { where = v; save({ ...progress(), where }); menu(); }); b.setAttribute('aria-pressed', String(where === v)); return b; };
     const list = h('div', { class: 'tlist' });
     const groups = () => [...new Set(packs().map((p) => p.group))].flatMap((g) => [h('h3', {}, g), h('div', { class: 'rpgrid' }, packs().filter((p) => p.group === g).map((p) => {
       const b = btn('rpcard', null, () => { pack(p); top(); });
@@ -90,16 +88,17 @@ export async function mountTerms(root, ctx) {
         b.append(h('span', { class: 'rpicon', 'aria-hidden': 'true' }, s.icon), h('span', {}, h('strong', {}, s.title), h('span', { class: 'glv' }, 'Role-play')));
         return b;
       }))] : null,
-      h('div', { class: 'row gmid' }, go()));
+      h('div', { class: 'row gmid' }, go()),
+      p.refs ? h('p', { class: 'note acredits' }, 'Checked in: ', p.refs.flatMap((x, i) => [i ? ', ' : null, h('a', { href: x.u, rel: 'noopener noreferrer' }, x.t)]).filter(Boolean), '. Our texts and examples are original.') : null);
   }
 
   // -------------------------------------------------------------- the game
   function game(p) {
     const list = words(p);
     // One short sentence at a time: long ones make a tedious puzzle.
-    const short = shuffle(p.say.filter((x) => x.fr.split(' ').length <= 9 && !/[.?!] /.test(x.fr))).slice(0, 3);
-    const terms = shuffle([...list]).slice(0, ROUND - short.length);
-    const kinds = shuffle(['gap', 'gap', 'gap', 'ear', 'ear', 'en', 'en', 'ear', 'gap', 'en'].slice(0, terms.length));
+    const short = shuffle(p.say.filter((x) => x.fr.split(' ').length <= 9 && !/[.?!] /.test(x.fr))).slice(0, get('round') < 10 ? 1 : 3);
+    const terms = shuffle([...list]).slice(0, get('round') - short.length);
+    const kinds = shuffle(terms.map((t, i) => ['gap', 'ear', 'en', 'gap'][i % 4]));
     const qs = shuffle([...terms.map((t, i) => ({ t, k: kinds[i] })), ...short.map((x) => ({ x, k: 'order' }))]);
     const box = h('section', { class: 'card quiz' });
     let i = 0;
@@ -138,12 +137,12 @@ export async function mountTerms(root, ctx) {
         return b;
       });
       const play = k === 'ear' ? h('button', { type: 'button', class: 'form-btn big-play' }, h('span', { class: 'mini-ic', 'aria-hidden': 'true' }), 'Listen') : null;
-      play?.addEventListener('click', () => (/\s/.test(t.fr) ? ctx.speak(t.fr, t.c === 'CA' ? 'fr-CA' : 'fr-FR', play) : ctx.playWord(t.fr, play)));
+      play?.addEventListener('click', () => (/\s/.test(t.fr) ? ctx.speak(t.fr, t.c === 'CA' ? 'fr-CA' : undefined, play) : ctx.playWord(t.fr, play)));
       box.replaceChildren(...[count,
         h('p', { class: 'fq' }, { gap: 'Complete the sentence.', ear: 'Listen. What does it mean?', en: 'How do you say it?' }[k]),
         k === 'gap' ? h('div', {}, h('p', { class: 'qsentence', lang: 'fr' }, blank(t)), h('p', { class: 'note' }, t.en, ' ', flag(t))) : k === 'en' ? h('p', { class: 'qsentence' }, t.en, ' ', flag(t)) : h('div', { class: 'row' }, play),
         h('div', { class: 'opts' }, buttons), after].filter(Boolean));
-      if (play) setTimeout(() => { if (play.isConnected) play.click(); }, 150);
+      if (play && get('autoplay')) setTimeout(() => { if (play.isConnected) play.click(); }, 150);
     };
 
     // A real-life sentence to rebuild from its words.
@@ -181,7 +180,7 @@ export async function mountTerms(root, ctx) {
   }
 
   const want = data.packs.find((p) => p.id === new URLSearchParams(location.search).get('l'));
-  if (want) { if (words(want).length < 6) where = ''; pack(want); } else menu();
+  if (want) pack(want); else menu();
 }
 
 registerDeck({

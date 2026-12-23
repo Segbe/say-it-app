@@ -10,15 +10,19 @@
 //    collected, or when speak() follows cancel() too quickly: the current
 //    utterance is kept referenced, and a short pause follows cancel().
 
+import { get } from './settings.js';
+
 let player = null; // created on first use
 let slow = false;
 let playingBtn = null;
 let pending = [];
 
+/** "Lent" for this word, otherwise the learner's usual speed. */
+const rate = () => (slow ? Math.min(0.7, get('speed')) : get('speed'));
 export const isSlow = () => slow;
 export function setSlow(v) {
   slow = Boolean(v);
-  if (player) player.playbackRate = slow ? 0.7 : 1;
+  if (player) player.playbackRate = rate();
 }
 
 function getPlayer() {
@@ -91,7 +95,7 @@ export async function playUrl(urls, btn) {
   if (playingBtn !== (btn || null)) return false; // another sound was requested meanwhile
   pending = list.slice(1);
   getPlayer().src = list[0];
-  player.playbackRate = slow ? 0.7 : 1;
+  player.playbackRate = rate();
   player.preservesPitch = true;
   try {
     await player.play();
@@ -104,7 +108,7 @@ export async function playUrl(urls, btn) {
 // ---------------------------------------------------------- speech synthesis
 let utterance = null; // kept referenced so Chrome doesn't cut it short
 
-export async function speak(text, lang = 'fr-FR', btn = null) {
+export async function speak(text, lang = get('accent'), btn = null) {
   if (!('speechSynthesis' in window)) return;
   const wasSpeaking = speechSynthesis.speaking || speechSynthesis.pending;
   stopAudio();
@@ -112,9 +116,9 @@ export async function speak(text, lang = 'fr-FR', btn = null) {
   if (wasSpeaking) await new Promise((r) => setTimeout(r, 120));
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
-  u.rate = slow ? 0.6 : 0.9;
+  u.rate = rate() * 0.9;
   const voices = speechSynthesis.getVoices();
-  const voice = voices.find((v) => v.lang === lang && v.localService) || voices.find((v) => v.lang === lang) || voices.find((v) => v.lang?.startsWith('en'));
+  const voice = voices.find((v) => v.lang === lang && v.localService) || voices.find((v) => v.lang === lang) || voices.find((v) => v.lang?.startsWith('fr'));
   if (voice) u.voice = voice;
   utterance = u;
   btn?.classList.add('on');

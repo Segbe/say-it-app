@@ -3,10 +3,11 @@
 //  • Apprendre: themes (sticky chips), a search box, one folded card per item
 //    (one open at a time, ← → inside the card, media loaded ahead while you
 //    scroll), "Je la connais" and "+ À réviser".
-//  • S'entraîner: quizzes of 10 questions on one theme or all; missed answers
+//  • S'entraîner: short quizzes on one theme or all; missed answers
 //    go to the reviews (review.js).
 // Each bank gives its own content through a config object (see idioms.js).
-import { h } from './dom.js';
+import { get } from './settings.js';
+import { h, live } from './dom.js';
 import { watchCards } from './prefetch.js';
 import { fold } from './lexicon.js';
 import { addReview, registerDeck, reviewToggle } from './review.js';
@@ -248,13 +249,13 @@ export function createBank(cfg) {
   function practiceSetup() {
     const items = pool();
     return [
-      h('p', { class: 'note' }, `Pick a theme (or all of them), then an exercise of 10 questions. Your mistakes go to your reviews.`),
+      h('p', { class: 'note' }, 'Pick a theme (or all of them), then an exercise of ', live(() => String(get('round'))), ' questions. Your mistakes go to your reviews.'),
       h('div', { class: 'stickybar' }, themeChips(state.practiceTheme, (id) => { state.practiceTheme = id; render(); }, true, 'All themes')),
       h('div', { class: 'choices' }, Object.entries(cfg.modes).map(([mode, m]) => {
         const b = h('button', { type: 'button', class: 'choice' }, h('strong', {}, m.title), h('span', {}, m.desc));
         b.addEventListener('click', () => {
           const ok = items.filter((it) => !m.usable || m.usable(it));
-          startRun(mode, shuffle([...ok]).slice(0, Math.min(ok.length, 10)));
+          startRun(mode, shuffle([...ok]).slice(0, get('round')));
         });
         return b;
       })),

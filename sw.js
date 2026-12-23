@@ -1,13 +1,13 @@
 // Service worker: makes Say it installable and opens instantly, even offline.
 // Only the app's own files are cached. Dictionary lookups (/api/) always go to
 // the network, so results are never stale and nothing personal is stored.
-const VERSION = 'say-it-v7';
+const VERSION = 'say-it-v9';
 // The speech runtime (vendor/, 27 MB) has its own cache, kept across app
 // updates; its name changes only when the runtime itself changes.
 const VENDOR_CACHE = 'say-it-vendor-tjs4.3.2';
 // Paths are relative to where the app is hosted (/ or /say-it-app/ on GitHub Pages).
 const BASE = new URL('./', self.location).pathname;
-const SHELL = ['', 'app.js', 'api.js', 'dom.js', 'audio.js', 'sentences.js', 'verbs.js', 'verbs.json', 'idioms.js', 'idioms.json', 'bank.js', 'review.js', 'atelier.js', 'fauxamis.js', 'fauxamis.json', 'phrasal.js', 'phrasal.json', 'speech.js', 'speech.json', 'intonation.js', 'intonation.json', 'shadowing.js', 'shadowing.json', 'pronpractice.js', 'prefetch.js', 'daily.js', 'daily.json', 'level.js', 'backup.js', 'sounds.js', 'sounds.json', 'sounds-engine.js', 'sounddraw.js', 'soundmap.js', 'lexicon.js', 'videos.js', 'roleplay.js', 'roleplay.json', 'roleplay-judge.js', 'official.js', 'terms.js', 'terms.json', 'grammar.js', 'grammar.json', 'pictures.js', 'pictures.json', 'score.js', 'sayit.js', 'theme.js', 'trust.js', 'stt-worker.js', 'style.css', 'icon.svg', 'icon-192.png', 'manifest.webmanifest'].map((p) => BASE + p);
+const SHELL = ['', 'app.js', 'api.js', 'dom.js', 'audio.js', 'sentences.js', 'verbs.js', 'verbs.json', 'idioms.js', 'idioms.json', 'bank.js', 'review.js', 'atelier.js', 'fauxamis.js', 'fauxamis.json', 'phrasal.js', 'phrasal.json', 'speech.js', 'speech.json', 'intonation.js', 'intonation.json', 'shadowing.js', 'shadowing.json', 'pronpractice.js', 'prefetch.js', 'daily.js', 'daily.json', 'level.js', 'backup.js', 'sounds.js', 'sounds.json', 'sounds-engine.js', 'sounddraw.js', 'soundmap.js', 'lexicon.js', 'videos.js', 'settings.js', 'settings-page.js', 'pages.js', 'online.js', 'freetalk.js', 'freetalk-brain.js', 'chat-worker.js', 'roleplay.js', 'roleplay.json', 'roleplay-judge.js', 'official.js', 'terms.js', 'terms.json', 'grammar.js', 'grammar.json', 'pictures.js', 'pictures.json', 'score.js', 'sayit.js', 'theme.js', 'trust.js', 'stt-worker.js', 'style.css', 'icon.svg', 'icon-192.png', 'manifest.webmanifest'].map((p) => BASE + p);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

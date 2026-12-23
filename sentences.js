@@ -40,7 +40,7 @@ export async function playSentence(text, btn = null) {
   const found = await within(findRecording(text), 1200);
   btn?.classList.remove('busy');
   if (found) playUrl(api.sentenceSources(found), btn);
-  else speak(text, 'fr-FR', btn);
+  else speak(text, undefined, btn);
   return found;
 }
 
@@ -98,7 +98,7 @@ function humanItem(s, forms, re) {
 
 function writtenItem(s, forms, re) {
   const play = h('button', { type: 'button', class: 'form-btn synth', 'aria-label': 'Listen (device voice)' }, h('span', { class: 'mini-ic', 'aria-hidden': 'true' }));
-  play.addEventListener('click', () => speak(s.fr, 'fr-FR', play));
+  play.addEventListener('click', () => speak(s.fr, undefined, play));
   const page = https(s.page);
   const src = page ? h('a', { href: page, rel: 'noopener noreferrer' }, s.source) : s.source;
   return h('li', {}, h('span', { class: 'hs-btns' }, play, sayIt(s.fr, { mini: true })),

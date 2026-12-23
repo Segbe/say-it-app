@@ -1,7 +1,8 @@
 // Atelier · Les sons: 20 sounds French speakers find hard, one short lesson
 // each: see it (drawing), hear it, tell it apart, say it. The first page is
 // the learner's own sound map, filled by the lessons and by every "Say it".
-import { h, stepDone, placeUrl } from './dom.js';
+import { get } from './settings.js';
+import { h, stepDone, placeUrl, WHOLE } from './dom.js';
 import { shuffle } from './bank.js';
 import { addReview, registerDeck } from './review.js';
 import { sayButton } from './sentences.js';
@@ -10,7 +11,6 @@ import { draw } from './sounddraw.js';
 import { loadSounds, loadMap, observe, setStars, level, weakest } from './soundmap.js';
 
 const STATES = { new: 'to discover', weak: 'needs work', mid: 'getting there', good: 'solid' };
-const EAR = 8;
 const stars = (n) => h('span', { class: 'gstars', role: 'img', 'aria-label': `${n} of 3 stars` }, [1, 2, 3].map((i) => h('span', { class: i <= n ? 'on' : '' }, '★')));
 const btn = (cls, t, fn) => h('button', { type: 'button', class: cls, onclick: fn }, t);
 
@@ -75,7 +75,7 @@ export async function mountSounds(root, ctx) {
     // Hear one of two words (or a word whose strong syllable must be found).
     const ear = () => {
       const beats = !s.pairs.length;
-      const items = shuffle(beats ? s.beats.map((b, i) => ({ ...b, i0: i, w: b.syl.join('') })) : s.pairs.map((p, i) => ({ p, i0: i, w: p[Math.random() < 0.5 ? 0 : 1] }))).slice(0, EAR);
+      const items = shuffle(beats ? s.beats.map((b, i) => ({ ...b, i0: i, w: b.syl.join('') })) : s.pairs.map((p, i) => ({ p, i0: i, w: p[Math.random() < 0.5 ? 0 : 1] }))).slice(0, get('round'));
       let i = 0;
       let ok = 0;
       const card = h('section', { class: 'card quiz' });
@@ -108,7 +108,7 @@ export async function mountSounds(root, ctx) {
         for (const b of buttons) b.lang = 'fr';
         card.replaceChildren(h('p', { class: 'note' }, `${i + 1} / ${items.length} · `, beats ? 'Listen, then tap the syllable that lasts longest.' : 'Listen, then tap the word you heard.'),
           h('div', { class: 'row' }, play), h('div', { class: beats ? 'syls' : 'opts two' }, buttons), after);
-        setTimeout(() => { if (play.isConnected) play.click(); }, 150);
+        if (get('autoplay')) setTimeout(() => { if (play.isConnected) play.click(); }, 150);
       };
       step();
       return [card];
@@ -126,7 +126,7 @@ export async function mountSounds(root, ctx) {
         if (got.say) return;
         got.say = 1;
         reward();
-        stepDone('say', 3);
+        stepDone('say', WHOLE);
         status.textContent = 'Lesson done! Go on if you like.';
         const at = d.sounds.indexOf(s);
         const nx = d.sounds[(at + 1) % d.sounds.length];
