@@ -115,8 +115,13 @@ export async function uninstall() {
 /** The card shown before the first use. done(): ready to talk. */
 export function setupCard(done) {
   if (!engineOf()) return onlineCard(done);
-  if (engineOf() === 'own') return ownCard(done, () => set('talk', 'net'));
+  if (engineOf() === 'own') return ownOr(done);
   return installCard(done);
+}
+/** One's own AI, with a way back to the free one (which says first what is sent). */
+function ownOr(done) {
+  const box = ownCard(done, () => box.replaceWith(onlineCard(done)));
+  return box;
 }
 function onlineCard(done) {
   const box = h('section', { class: 'card ftsetup' });
@@ -127,7 +132,7 @@ function onlineCard(done) {
       h('li', {}, 'Don’t give your real details: make up a name, a date, a number.'),
       h('li', {}, 'The AI can be wrong, and gives no medical or financial advice.')),
     h('div', { class: 'row' }, btn('primary big', 'OK, start', () => { set('talk', 'net'); done(); })),
-    btn('link-btn', 'Use my own AI (ChatGPT, Claude, Mistral…)', () => { box.replaceWith(ownCard(done, () => done())); }),
+    btn('link-btn', 'Use my own AI (ChatGPT, Claude, Mistral…)', () => { box.replaceWith(ownOr(done)); }),
     btn('link-btn', `I’d rather keep everything on my device (${MEGABYTES} MB)`, () => { set('talk', 'phone'); box.replaceWith(installCard(done)); }));
   return box;
 }
