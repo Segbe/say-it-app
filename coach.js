@@ -91,7 +91,7 @@ export function parseCheck(raw, heard) {
 
 /** The model's answer, checked: null when it isn't one. */
 // The character is not the teacher: such a sentence is left out.
-const TEACHER = /(voulez|veux|vouliez|voulais) dire [«"“]|c['’]est (plus|très) (naturel|poli|correct|courant|français)|on (dit|dirait) (plutôt|«|")|on ne dit pas|il faut dire|dites plutôt|dis plutôt|(utilis\S*|dire|dit) (le |souvent )?[«"“]\s?(tu|vous)(?!\p{L})|(ton|votre) français/iu;
+const TEACHER = /[«"“]\s?(tu|vous)\s?[»"”]|(voulez|veux|vouliez|voulais) dire [«"“]|c['’]est (plus|très) (naturel|poli|correct|courant|français)|on (dit|dirait) (plutôt|«|")|on ne dit pas|il faut dire|dites plutôt|dis plutôt|(utilis\S*|dire|dit) (le |souvent )?[«"“]\s?(tu|vous)(?!\p{L})|(ton|votre) français/iu;
 export function parse(raw, scene, talk = []) {
   const o = object(raw) || loose(raw);
   // A sentence the character already said is not said again, unless nothing else is left.
