@@ -83,8 +83,8 @@ export function stopAudio() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-/** Play the first URL that works. Tapping the same button again stops it. */
-export async function playUrl(urls, btn) {
+/** Play the first URL that works. Tapping the same button again stops it. speed: this time only. */
+export async function playUrl(urls, btn, speed = 1) {
   if (btn && playingBtn === btn && player && !player.paused) return stopAudio();
   stopAudio();
   const list = (Array.isArray(urls) ? urls : [urls]).filter(Boolean);
@@ -95,7 +95,7 @@ export async function playUrl(urls, btn) {
   if (playingBtn !== (btn || null)) return false; // another sound was requested meanwhile
   pending = list.slice(1);
   getPlayer().src = list[0];
-  player.playbackRate = rate();
+  player.playbackRate = player.defaultPlaybackRate = rate() * speed;
   player.preservesPitch = true;
   try {
     await player.play();

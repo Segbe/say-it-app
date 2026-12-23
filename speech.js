@@ -32,7 +32,8 @@ const eq = (x, y) => x === y || fold(x) === fold(y);
 /** What was typed, against the sentence as written, as people say it ("J’ai
  * pas compris") and as written without “ne”: the closest one counts. */
 export function judgeTyped(it, typed) {
-  const ways = [it.fr, it.heard.replace(/‿/g, ' '), it.fr.replace(/(?<!\p{L})[Nn](?:e |’)/gu, '')];
+  const said = it.heard.replace(/‿/g, ' ');
+  const ways = [it.fr, said, said.replace(/\bplu\b/, 'plus').replace(/asque/, 'arce que').replace(/asqu’/, 'arce qu’'), it.fr.replace(/(?<!\p{L})[Nn](?:e |’)/gu, '')];
   return ways.map((w) => diff(w, typed)).sort((a, b) => Number(b.right) - Number(a.right) || b.ok.filter(Boolean).length / b.words.length - a.ok.filter(Boolean).length / a.words.length)[0];
 }
 /** Which expected words were typed (longest common subsequence). */
@@ -51,15 +52,17 @@ export function diff(expected, typed) {
 // ---------------------------------------------------------------- views
 const catOf = (id) => data.cats.find((c) => c.id === id);
 
-/** speech/<id>-slow.mp3 and -real.mp3 (scripts/speech-voices.py): a device's
- * voice reads every word of a sentence, it can't say "chais pas". */
-const sound = (it, kind) => `speech/${it.id}-${kind}.mp3`;
-function hear(it, kind, label, main) {
+/** speech/<id>.mp3: the moment somebody said it, cut out of a real conversation
+ * (data/speech/voices.json). Slower: the same voice, never another one. */
+const SLOWER = 0.65;
+function hear(it, slower, label, main) {
   const b = h('button', { type: 'button', class: `play ${main ? '' : 'quiet'}`.trim() }, h('span', { class: 'ic', 'aria-hidden': 'true' }), label);
-  b.addEventListener('click', () => playUrl(sound(it, kind), b));
+  b.addEventListener('click', () => playUrl(`speech/${it.id}.mp3`, b, slower ? SLOWER : 1));
   return b;
 }
-const both = (it) => h('div', { class: 'row spplay' }, hear(it, 'real', 'As people say it', true), hear(it, 'slow', 'Slowly'));
+const both = (it) => h('div', { class: 'row spplay' }, hear(it, false, 'Listen', true), hear(it, true, 'Slower'));
+const english = (it) => h('p', { class: 'spen' }, it.en);
+const voiceOf = (it) => h('p', { class: 'note spby' }, `Real recording: ${it.by}`);
 
 function heardLine(it) {
   return h('p', { class: 'heard', lang: 'fr' }, h('span', { class: 'hlabel' }, 'you hear'), h('span', { class: 'hbubble' }, it.heard), h('span', { class: 'hipa' }, `/${it.ipa}/`));
@@ -68,9 +71,11 @@ function heardLine(it) {
 function sentenceCard(it) {
   return h('article', { class: 'card spcard' },
     h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)),
+    english(it),
     heardLine(it),
     both(it),
     h('p', { class: 'spnote' }, it.note),
+    voiceOf(it),
     h('div', { class: 'row' }, reviewToggle('speech', it.id)));
 }
 
@@ -112,7 +117,7 @@ function dictSetup(render) {
     h('section', { class: 'card dhow' },
       h('h2', {}, 'Dictation'),
       h('p', {}, 'Listen to a sentence as many times as you like, then write it, in full or as you hear it: “J’ai pas compris” counts too. Accents are checked gently: a missing one does not count as a mistake.'),
-      h('p', { class: 'note' }, 'You hear each sentence the way people really say it. “Slowly” gives every sound, if you need it.')),
+      h('p', { class: 'note' }, 'The voices are real people talking, with the room around them. “Slower” helps if it goes too fast.')),
     h('div', { class: 'stickybar' }, chips),
     h('div', { class: 'row' }, go),
   ];
@@ -121,7 +126,7 @@ function dictSetup(render) {
 function dictQuestion(render) {
   const run = state.run;
   const it = run.items[run.i];
-  const play = hear(it, 'real', 'Listen', true);
+  const play = hear(it, false, 'Listen', true);
   play.classList.add('bigplay');
   play.addEventListener('click', () => { run.plays++; play.lastChild.textContent = 'Listen again'; });
   const input = h('input', { type: 'text', class: 'dinput', lang: 'fr', placeholder: 'Write what you hear…', 'aria-label': 'What you hear', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', enterkeyhint: 'done' });
@@ -141,6 +146,7 @@ function dictQuestion(render) {
       h('p', { class: d.right ? 'good' : 'bad' }, d.right ? 'Perfect!' : given.trim() ? `${d.ok.filter(Boolean).length} word${d.ok.filter(Boolean).length > 1 ? 's' : ''} out of ${d.words.length}.` : 'Here it is:'),
       h('p', { class: 'dwords', lang: 'fr' }, d.words.map((w, i) => h('span', { class: d.ok[i] ? 'w ok' : 'w miss' }, w))),
       h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)),
+      english(it),
       heardLine(it),
       both(it),
       h('p', { class: 'spnote' }, it.note),
@@ -155,7 +161,7 @@ function dictQuestion(render) {
   return [bar,
     h('section', { class: 'card quiz dict' },
       h('p', { class: 'gkicker' }, catOf(it.cat).title),
-      h('div', { class: 'row' }, play, hear(it, 'slow', 'Slowly')),
+      h('div', { class: 'row' }, play, hear(it, true, 'Slower')),
       input,
       h('div', { class: 'row' }, check, reveal),
       out),
@@ -187,7 +193,7 @@ export async function mountSpeech(root, ctx) {
         b.addEventListener('click', () => { state.view = v; state.run = null; render(); });
         return [...acc, b];
       }, []));
-    const head = h('div', { class: 'vhead' }, ctx.header(), h('p', { class: 'note' }, `${data.count} everyday sentences, ${data.cats.length} patterns. In spoken French words link up, shrink and disappear: learn to recognise them. Tap “Slowly”, then “As people say it”: it isn’t the same sentence any more.`), h('p', { class: 'note' }, 'Recorded with a synthetic French voice, told exactly which sounds to drop.'), tabs);
+    const head = h('div', { class: 'vhead' }, ctx.header(), h('p', { class: 'note' }, `${data.count} everyday sentences, ${data.cats.length} patterns. In spoken French words link up, shrink and disappear: learn to recognise them. The voices are real people, recorded in everyday conversations.`), tabs);
     let body;
     if (state.view === 'learn') body = learnView(render);
     else if (!state.run) body = dictSetup(render);
@@ -206,10 +212,10 @@ registerDeck({
   title: 'Natural speech',
   load,
   flash: (it) => {
-    const play = hear(it, 'real', 'Listen', true);
+    const play = hear(it, false, 'Listen', true);
     return {
       front: [h('p', { class: 'fq' }, 'What do you hear?'), h('div', { class: 'row' }, play)],
-      back: [h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)), heardLine(it), both(it), h('p', { class: 'spnote' }, it.note)],
+      back: [h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)), english(it), heardLine(it), both(it), h('p', { class: 'spnote' }, it.note)],
     };
   },
 });

@@ -888,3 +888,4 @@ button.tword { text-decoration: underline; text-decoration-color: var(--accent);
 .setopts .seg { padding-inline: 12px; }
 .play.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); } .play.quiet .ic { background: var(--line); } .play.quiet .ic::before { border-left-color: var(--ink); } .spplay { gap: 8px; } .spplay .play { padding: 6px 14px 6px 6px; gap: 8px; font-size: 16px; }
 .hipa { font-size: 16px; color: var(--muted); overflow-wrap: anywhere; }
+.spen { margin: 0; color: var(--muted); font-size: 17px; } .spby { margin: 0; font-size: 14px; }

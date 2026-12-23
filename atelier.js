@@ -25,7 +25,7 @@ export const SUBS = [
   { id: 'fauxamis', title: 'False friends', glyph: '≠', desc: 'Actuellement is not “actually”. Lookalikes that fool English speakers.', bank: fauxamisBank, store: 'si.fauxamis.v1', unit: 'words' },
   { id: 'pictures', title: 'What is this called?', glyph: '?', desc: 'A picture, a few seconds: name it in French, with le or la. Drawings, silhouettes and real photos.', mount: mountPictures, stat: '2,161 pictures · 25 themes' },
   { id: 'phrasal', title: 'Verbs + à, de…', glyph: 'à', desc: 'Penser à, avoir besoin de, se souvenir de: the verb and the little word that follows it.', bank: phrasalBank, store: 'si.phrasal.v1', unit: 'verbs' },
-  { id: 'parler', title: 'Natural speech', glyph: '∿', desc: '“Chais pas”, “y a pas”, liaisons and swallowed letters: French as people say it, plus a dictation.', mount: mountSpeech, stat: '8 patterns · dictation' },
+  { id: 'parler', title: 'Natural speech', glyph: '∿', desc: '“Chais pas”, “y a pas”, liaisons and swallowed letters: French as people say it, plus a dictation.', mount: mountSpeech, stat: '7 patterns · real voices' },
   { id: 'intonation', title: 'Intonation', glyph: '↗\uFE0E↘\uFE0E', desc: 'Oui or si, “c’est… qui”, and when the voice goes up or down.', mount: mountIntonation, stat: 'Answers · focus · melody' },
   { id: 'shadowing', title: 'Shadowing', glyph: '≈', desc: 'Listen to a real voice, repeat, record yourself and compare.', mount: mountShadowing, stat: '8 themes' },
   { id: 'revisions', title: 'Reviews', glyph: '↻\uFE0E', desc: 'Your mistakes come back at the right time, until you know them.', mount: mountReview },
