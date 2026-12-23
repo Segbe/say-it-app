@@ -29,6 +29,12 @@ function load() {
 export { norm };
 
 const eq = (x, y) => x === y || fold(x) === fold(y);
+/** What was typed, against the sentence as written, as people say it ("J’ai
+ * pas compris") and as written without “ne”: the closest one counts. */
+export function judgeTyped(it, typed) {
+  const ways = [it.fr, it.heard.replace(/‿/g, ' '), it.fr.replace(/(?<!\p{L})[Nn](?:e |’)/gu, '')];
+  return ways.map((w) => diff(w, typed)).sort((a, b) => Number(b.right) - Number(a.right) || b.ok.filter(Boolean).length / b.words.length - a.ok.filter(Boolean).length / a.words.length)[0];
+}
 /** Which expected words were typed (longest common subsequence). */
 export function diff(expected, typed) {
   const a = norm(expected);
@@ -56,7 +62,7 @@ function hear(it, kind, label, main) {
 const both = (it) => h('div', { class: 'row spplay' }, hear(it, 'real', 'As people say it', true), hear(it, 'slow', 'Slowly'));
 
 function heardLine(it) {
-  return h('p', { class: 'heard', lang: 'fr' }, h('span', { class: 'hlabel' }, 'you hear'), h('span', { class: 'hbubble' }, it.heard));
+  return h('p', { class: 'heard', lang: 'fr' }, h('span', { class: 'hlabel' }, 'you hear'), h('span', { class: 'hbubble' }, it.heard), h('span', { class: 'hipa' }, `/${it.ipa}/`));
 }
 
 function sentenceCard(it) {
@@ -105,7 +111,7 @@ function dictSetup(render) {
   return [
     h('section', { class: 'card dhow' },
       h('h2', {}, 'Dictation'),
-      h('p', {}, 'Listen to a sentence as many times as you like, then write it. Accents are checked gently: a missing one does not count as a mistake.'),
+      h('p', {}, 'Listen to a sentence as many times as you like, then write it, in full or as you hear it: “J’ai pas compris” counts too. Accents are checked gently: a missing one does not count as a mistake.'),
       h('p', { class: 'note' }, 'You hear each sentence the way people really say it. “Slowly” gives every sound, if you need it.')),
     h('div', { class: 'stickybar' }, chips),
     h('div', { class: 'row' }, go),
@@ -127,7 +133,7 @@ function dictQuestion(render) {
     run.checked = true;
     input.readOnly = true;
     check.hidden = reveal.hidden = true;
-    const d = diff(it.fr, given);
+    const d = judgeTyped(it, given);
     if (d.right) run.score++; else { run.wrong.push(it); addReview('speech', it.id); }
     const nextB = h('button', { type: 'button', class: 'primary' }, run.i >= run.items.length - 1 ? 'See your score' : 'Next →');
     nextB.addEventListener('click', () => { run.i++; run.checked = false; run.plays = 0; render(); });

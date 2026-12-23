@@ -1,7 +1,7 @@
 // Service worker: makes Say it installable and opens instantly, even offline.
 // Only the app's own files are cached. Dictionary lookups (/api/) always go to
 // the network, so results are never stale and nothing personal is stored.
-const VERSION = 'say-it-v14';
+const VERSION = 'say-it-v15';
 // The speech runtime (vendor/, 27 MB) has its own cache, kept across app
 // updates; its name changes only when the runtime itself changes.
 const VENDOR_CACHE = 'say-it-vendor-tjs4.3.2';
