@@ -69,6 +69,17 @@ export const wrongGender = (t, lex = lexiconNow()) => [...t.toLowerCase().matchA
   if (/^(mon|ton)$/.test(a) && /^[aeiouhyéèêàâîôœ]/.test(w)) return false; // mon amie
   return (g === 'f') !== /^(une|la|ma|ta)$/.test(a);
 });
+/** "Un baguette", said by the learner: { why, better }, or null. Only words with one sure gender. */
+export function genderSlip(said, lex = lexiconNow()) {
+  for (const m of said.matchAll(/(?<!\p{L})(un|une|mon|ma|ton|ta) (\p{L}+)(?![\p{L}-])/giu)) {
+    const [all, a, w] = m;
+    const x = lex?.get(w.toLowerCase());
+    if (!x || (x.g !== 'm' && x.g !== 'f') || x.tier > 2 || /^mort$/i.test(w) || !wrongGender(all, lex)) continue;
+    const right = { un: 'une', une: 'un', mon: 'ma', ma: 'mon', ton: 'ta', ta: 'ton' }[a.toLowerCase()];
+    return { why: `“${w.toLowerCase()}” is ${x.g === 'f' ? 'feminine' : 'masculine'}: “${right} ${w.toLowerCase()}”.`, better: said.slice(0, m.index) + (/^\p{Lu}/u.test(a) ? right[0].toUpperCase() + right.slice(1) : right) + said.slice(m.index + a.length) };
+  }
+  return null;
+}
 // Said to a question, these answer nothing.
 const EMPTY = /^(d’accord|je comprends|c’est noté|très bien|merci|oui|oh|ah)\b[^!?]*(je comprends|d’accord|c’est gentil|pour l’information|merci)?\.?$/i;
 const OFF = word('en tant qu’ia|une ia|modèle de langage|jeu de rôle|assistant|l’utilisateur|mon personnage');

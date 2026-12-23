@@ -4,9 +4,9 @@
 import { h } from './dom.js';
 import { get, set } from './settings.js';
 
-// Empty: no server yet, everything stays on the device. Once relay/ is on
-// Cloudflare, put its address here and in the page's connect-src.
-const RELAY = '';
+// relay/ on Cloudflare; the same address is in the page's connect-src. Empty:
+// no server, everything stays on the device.
+const RELAY = 'https://say-it.dites-le.workers.dev';
 export const online = () => Boolean(RELAY);
 
 export async function relay(path, body, ms) {
@@ -31,7 +31,7 @@ export function chooseVoice() {
     const d = h('dialog', { class: 'voicebox', 'aria-labelledby': 'voice-t' });
     const pick = (v) => { set('voice', v); d.close(); };
     d.append(h('h2', { id: 'voice-t' }, 'Who should listen?'),
-      h('p', {}, 'With an English accent, listening online understands you better.'),
+      h('p', {}, 'The online listener is a much bigger model: it usually understands an accent better.'),
       h('button', { type: 'button', class: 'vopt main', onclick: () => pick('net') }, h('strong', {}, 'Online'), h('span', {}, 'Your recording is sent to Cloudflare, turned into text, then deleted. It isn’t used to train an AI.')),
       h('button', { type: 'button', class: 'vopt', onclick: () => pick('phone') }, h('strong', {}, 'On my device'), h('span', {}, 'Your voice never leaves it. Less accurate, and 77 MB to download once.')),
       h('p', { class: 'note' }, 'You can change your mind in Settings.'));

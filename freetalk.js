@@ -11,7 +11,8 @@ import { stopAudio } from './audio.js';
 import { scriptURL } from './trust.js';
 import { starsOf } from './roleplay-judge.js';
 import { online, relay } from './online.js';
-import { MAX_TURNS, DISTRESS, readTurn, reactionMessages, cleanReaction, plan, compose, fixMessages, cleanFix } from './freetalk-brain.js';
+import { MAX_TURNS, DISTRESS, readTurn, reactionMessages, cleanReaction, plan, compose, fixMessages, cleanFix, genderSlip } from './freetalk-brain.js';
+import { lexicon } from './lexicon.js';
 
 const READY_KEY = 'si.chat.v1';
 const SIZE = 'full';
@@ -172,6 +173,7 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
   const lang = scene.c === 'CA' ? 'fr-CA' : undefined;
   let net = usesNet(); // online, until the day's allowance is used up
   const lead = net;
+  lexicon().catch(() => { /* genders are then not checked */ });
   const done = new Set();
   const history = [];
   const asked = [1]; // the scene's lines already said
@@ -267,7 +269,9 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     if (net && await sayOnline(said, mine, tick)) return;
     if (!live) return;
     log.querySelector('.rpb.wait')?.remove();
-    const { met, slip } = readTurn(scene, done, said);
+    const { met, ...found } = readTurn(scene, done, said);
+    const g = found.slip ? null : genderSlip(said);
+    const slip = found.slip || (g && { why: g.why, model: g.better });
     tick(met);
     const p = plan(scene, done, asked, said, met.length);
     if (turns >= MAX_TURNS && p.n >= 0) Object.assign(p, { n: -1, line: scene.end, again: false });
@@ -311,7 +315,7 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     down();
     let out;
     // What the scene's own rules already recognise: the AI won't ask for it again.
-    const { met } = readTurn(scene, new Set(done), said);
+    const { met, slip } = readTurn(scene, new Set(done), said);
     try { out = await askOnline(scene, history, new Set([...done, ...met])); } catch (e) {
       if (e.message === 'daily limit') net = false;
       return false;
@@ -329,6 +333,9 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     if (c.kind === 'sound') tip(mine.b, { why: `We heard “${c.word}”. Did you mean “${c.better}”? Say it again.`, better: c.correction, ai: 'sound' });
     else if (c.kind === 'habit') tip(mine.b, { why: c.why, better: c.correction });
     else if (c.kind === 'french' && cleanFix(said, c.correction)) tip(mine.b, { better: c.correction, why: c.why, ai: 'net' });
+    // The AI saw nothing: the app's own rules are surer than it.
+    else if (slip) tip(mine.b, { why: slip.why, better: slip.model });
+    else { const g = genderSlip(said); if (g) tip(mine.b, g); }
     lock(over);
     down();
     if (over) finish();

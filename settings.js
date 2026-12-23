@@ -25,7 +25,7 @@ export const GROUPS = [
  */
 export const SETTINGS = [
   { id: 'voice', group: 'voice', label: 'Who listens to you?', def: null, device: true, site: true,
-    help: 'Online: better with an English accent; the recording is sent to Cloudflare, turned into text, then deleted. On my device: nothing is sent, but it is less accurate (77 MB to download once).',
+    help: 'Online: a much bigger model, usually better with an accent; the recording is sent to Cloudflare, turned into text, then deleted. On my device: nothing is sent, but it is less accurate (77 MB to download once).',
     options: [['net', 'Online'], ['phone', 'On my device']] },
   { id: 'talk', group: 'voice', label: 'The AI in free conversations', def: null, device: true, site: true,
     help: 'Online: the cleverest; the text of the conversation is sent to Cloudflare and not kept. On my device: nothing is sent, but it is more limited. It is installed with the first conversation (760 MB).',
