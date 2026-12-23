@@ -12,7 +12,7 @@ const sec = (title, ...x) => h('section', { class: 'card' }, h('h2', {}, title),
 /** Raise it when the summary changes in a way people should read again. */
 export const CHARTER = 2;
 /** In the legal notice and in the welcome: the same words. */
-const NOT_ADVICE = 'The scenes about health, work or money are language exercises: they don’t replace a professional’s advice.';
+const NOT_ADVICE = 'The scenes about health, love, work or money are language exercises: they don’t replace a professional’s advice.';
 const CHARTER_KEY = 'si.charter.v1';
 /** The summary: shown on the first visit, and at the top of the full text. */
 const SUMMARY = [
@@ -36,13 +36,15 @@ const PAGES = {
         [a('https://archive.org/details/tv', 'Internet Archive'), ': short clips of France 24.'])),
     sec('The modules',
       p('Verbs: 74 everyday verbs. Expressions: 70 everyday expressions, checked in Wiktionnaire.'),
-      p('Workshop: 19 sound lessons, 18 role-plays, 261 words and 113 sentences for daily life, 68 grammar lessons (368 exercises), 67 false friends, 75 verbs with their little word and 55 sentences of natural speech, all written for Say it.'),
+      p('The heart: 55 lines and 12 letters, all original. The needs come from the work of Abraham Maslow.'),
+      p('Podcasts: the shows, their names and their pictures belong to the publisher named on their page. You listen in the player that Apple Podcasts offers to other sites, and the list of episodes comes from Apple’s directory. Say it keeps no copy. Our descriptions are original.'),
+      p('Workshop: 19 sound lessons, 26 role-plays, 431 words and 189 sentences for daily life, 68 grammar lessons (368 exercises), 67 false friends, 75 verbs with their little word and 55 sentences of natural speech, all written for Say it.'),
       p('The themes for life in France follow the public services’ own pages (', a('https://www.service-public.gouv.fr', 'Service Public'), ', ', a('https://www.ameli.fr', 'Ameli'), '), linked in each one. Informal words were checked in the dictionaries named under the list.'),
       p('“What is this called?”: 2,161 pictures. Fluent Emoji by Microsoft (MIT), silhouettes from ', a('https://game-icons.net', 'game-icons.net'), ' (CC BY 3.0) and photos from Wikimedia Commons, credited under each one.')),
     sec('Voice and AI',
       ul(['On your device: ', a('https://github.com/openai/whisper', 'Whisper'), ' by OpenAI (MIT) to listen, LFM2.5 1.2B by ', a('https://www.liquid.ai', 'Liquid AI'), ' (LFM Open License v1.0) for the conversations, with ', a('https://github.com/huggingface/transformers.js', 'Transformers.js'), '. The models come from Hugging Face.'],
         ...(online() ? [['Online, if you choose it: Whisper large by OpenAI (MIT) to listen and Gemma 4 by Google for the conversations, at ', a('https://developers.cloudflare.com/workers-ai/platform/data-usage/', 'Cloudflare'), '.'],
-          ['Your own AI, if you connect one: Claude by ', a('https://www.anthropic.com', 'Anthropic'), ', ChatGPT by ', a('https://openai.com', 'OpenAI'), ' or Mistral by ', a('https://mistral.ai', 'Mistral AI'), '.']] : []))),
+          ['Your own AI, if you connect one: through ', a('https://openrouter.ai', 'OpenRouter'), ', or with ', a('https://openai.com', 'OpenAI'), ', ', a('https://www.anthropic.com', 'Anthropic'), ', ', a('https://mistral.ai', 'Mistral AI'), ', ', a('https://groq.com', 'Groq'), ' or your own computer.']] : []))),
     sec('What we wrote',
       p('The texts, lessons, dialogues and exercises written for Say it are under the ', a('https://creativecommons.org/licenses/by-nc/4.0/', 'CC BY-NC 4.0'), ' licence: you can reuse them if you credit Say it, not for commercial use. Details are in the ', a(REPO, 'public repository'), '.')),
   ]],
@@ -55,14 +57,14 @@ const PAGES = {
       ...(online() ? [p('The relay for online conversations and listening: Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, USA. ', a('https://www.cloudflare.com', 'cloudflare.com'))] : [])),
     sec('How it was made',
       p('This site was designed and built with Claude, the AI made by ', a('https://www.anthropic.com', 'Anthropic'), '. Much of the text, the lessons and the dialogues was written with its help: mistakes are possible, so please report them.'),
-      p('Say it is not affiliated with Anthropic, OpenAI, Mistral AI, France 24, or the publishers, dictionaries and public services it names.')),
+      p('Say it is not affiliated with Anthropic, OpenAI, Mistral AI, OpenRouter, Groq, Apple, France 24, or the publishers, dictionaries and public services it names.')),
     sec('Your data',
       ul('No account, no cookie, no advertising, no audience measurement.',
         'Your progress and your settings are kept in your browser, on your device. We can’t see them. To erase them, delete the site’s data.',
         online() ? 'Online listening and online AI, only if you choose them: the recording or the text goes through Cloudflare to be processed, and we don’t keep it. Your IP address is used for a moment to limit abuse.' : 'Your voice and your conversations are processed on your device: they are not sent anywhere.',
-        ...(online() ? ['Your own AI, only if you connect one: the text goes straight from your browser to Anthropic, OpenAI or Mistral AI, under their terms and on your account. Your key is kept in your browser, never in a backup, and we never see it.'] : []),
+        ...(online() ? ['Your own AI, only if you connect one: the text goes straight from your browser to that service, over an encrypted connection, under its terms and on your account. Your key is kept in your browser, never in a backup, and we never see it.'] : []),
         'Like any host, GitHub records visitors’ IP addresses for security.',
-        'To show a word, a picture or a video, your browser contacts the sources directly (Wikimedia, Tatoeba, Internet Archive, Hugging Face…), and they see your IP address.'),
+        'To show a word, a picture or a video, your browser contacts the sources directly (Wikimedia, Tatoeba, Internet Archive, Hugging Face, Apple and the publishers for podcasts…), and they see your IP address.'),
       p('You can change your choices in ', h('a', { href: '?m=settings' }, 'Settings'), '.')),
     sec('Responsibility',
       p(`Say it is a learning tool, provided as it is. ${NOT_ADVICE}`)),

@@ -5,7 +5,11 @@
 // All data goes through ./api.js, which calls the open dictionaries directly
 // from the browser. In the data and in the code, `fr` is the French text and
 // `en` its English meaning.
-import { get } from './settings.js';
+import { get, set } from './settings.js';
+import { playerFor } from './player.js';
+import { podcastCard } from './podcasts.js';
+import { finishLogin, resume } from './own-ai.js';
+import './quick.js';
 import { api } from './api.js';
 import { h, $, parkFrames, unparkFrames } from './dom.js';
 import { withArticle } from './lexicon.js';
@@ -388,6 +392,7 @@ function route({ fresh = false, open = false, back = false } = {}) {
   const was = last[m];
   last[m] = { url: location.search };
   view = { mod: m, key };
+  playerFor(sub === 'podcasts');
   stopAudio();
   hideSugg();
   showModule(m);
@@ -431,7 +436,7 @@ function pronScreen(params) {
   } else if (w && WORD_RE.test(w)) lookup(w, ['en', 'fr'].includes(params.get('from')) ? params.get('from') : '');
   else {
     $('band').classList.remove('compact');
-    $('result').replaceChildren(dailyCard(), pronMenu((k) => navigate(`?ex=${k}`, { fresh: true })), progressCard());
+    $('result').replaceChildren(dailyCard(), podcastCard(), pronMenu((k) => navigate(`?ex=${k}`, { fresh: true })), progressCard());
     $('q').value = '';
     document.title = 'Say it · French for English speakers';
     renderRecent();
@@ -532,6 +537,17 @@ document.addEventListener('click', (e) => {
 });
 route();
 welcome();
+// Back from OpenRouter's page (own-ai.js): the code in the address is used once
+// and leaves the address bar at once.
+if (new URLSearchParams(location.search).get('m') === 'ai') {
+  const params = new URLSearchParams(location.search);
+  history.replaceState(null, '', '?m=settings');
+  finishLogin(params).then(resume, () => resume(null, 'The connection to OpenRouter didn’t go through. Try again.')).finally(() => {
+    set('talk', 'own');
+    route({ fresh: true });
+    document.querySelector('[data-setting="talk"]')?.scrollIntoView({ block: 'start' });
+  });
+}
 
 // Installable app (Android "Add to home screen" / Play Store). The Trusted
 // Types policy (trust.js) accepts our service worker and the speech worker only.

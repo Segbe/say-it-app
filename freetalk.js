@@ -127,7 +127,7 @@ function onlineCard(done) {
       h('li', {}, 'Don’t give your real details: make up a name, a date, a number.'),
       h('li', {}, 'The AI can be wrong, and gives no medical or financial advice.')),
     h('div', { class: 'row' }, btn('primary big', 'OK, start', () => { set('talk', 'net'); done(); })),
-    btn('link-btn', 'Use my own Claude, ChatGPT or Mistral', () => { box.replaceWith(ownCard(done, () => done())); }),
+    btn('link-btn', 'Use my own AI (ChatGPT, Claude, Mistral…)', () => { box.replaceWith(ownCard(done, () => done())); }),
     btn('link-btn', `I’d rather keep everything on my device (${MEGABYTES} MB)`, () => { set('talk', 'phone'); box.replaceWith(installCard(done)); }));
   return box;
 }

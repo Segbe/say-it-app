@@ -68,7 +68,7 @@ export async function mountTerms(root, ctx) {
     list.append(...groups());
     show(h('p', {}, 'The words and sentences you really need: at the doctor’s, at work, at the bank. Learn them, play, then act out the scene.'),
       search, list,
-      h('p', { class: 'note acredits' }, `${data.count} words and ${data.say} sentences, written for learning. Themes and terms follow the French public services’ own pages, linked in each theme. For your rights and your health, always read the official page.`));
+      h('p', { class: 'note acredits' }, `${data.count} words and ${data.say} sentences, written for learning. The themes for daily life follow the French public services’ own pages, linked in each one. For your rights and your health, always read the official page.`));
   }
 
   const sentences = (list) => h('div', { class: 'tsay' }, list.map((x) => h('div', {}, h('p', { class: 'ten', lang: 'fr' }, x.fr), h('p', { class: 'tfr' }, x.en), h('div', { class: 'trow' }, sayButton(x.fr)))));
@@ -78,7 +78,7 @@ export async function mountTerms(root, ctx) {
     const list = words(p);
     const scenes = data.scenes.filter((s) => s.pack === p.id);
     const go = () => btn('primary big', 'Play →', () => { game(p); top(); });
-    show(h('div', { class: 'gtop' }, btn('link-btn', '← All themes', () => { menu(); top(); }), stars(progress().best[p.id] || 0)),
+    show(h('div', { class: 'gtop' }, ['Feelings', 'Love'].includes(p.group) ? btn('link-btn', '← The heart', () => open('heart', '')) : btn('link-btn', '← All themes', () => { menu(); top(); }), stars(progress().best[p.id] || 0)),
       h('div', { class: 'ttitle' }, h('h2', {}, `${p.icon} ${p.title}`), go()),
       p.src ? h('p', { class: 'note tsrc' }, 'Official page: ', h('a', { href: p.src.url, rel: 'noopener noreferrer' }, p.src.name)) : null,
       h('h3', {}, 'Real-life sentences'), sentences(p.say),

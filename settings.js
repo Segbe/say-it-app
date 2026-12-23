@@ -21,6 +21,7 @@ export const GROUPS = [
  * device   true: belongs to this phone (a consent, a connection), so it is
  *          never copied to another one with a backup
  * site     true: only while our small server is switched on (online.js)
+ * quick    also in the side tab (quick.js); { value: shorter word } when needed
  * old()    a value kept by an earlier version, read once
  */
 export const SETTINGS = [
@@ -28,7 +29,7 @@ export const SETTINGS = [
     help: 'Online: a much bigger model, usually better with an accent; the recording is sent to Cloudflare, turned into text, then deleted. On my device: nothing is sent, but it is less accurate (77 MB to download once).',
     options: [['net', 'Online'], ['phone', 'On my device']] },
   { id: 'talk', group: 'voice', label: 'The AI in free conversations', def: null, device: true, site: true,
-    help: 'Online: free, nothing to install; the text of the conversation is sent to Cloudflare and not kept. On my device: free, nothing is sent, but it is more limited (760 MB to download with the first conversation). My own AI: Claude, ChatGPT or Mistral, with a key from your own account.',
+    help: 'Online: free, nothing to install; the text of the conversation is sent to Cloudflare and not kept. On my device: free, nothing is sent, but it is more limited (760 MB to download with the first conversation). My own AI: ChatGPT, Claude, Mistral and others, on your own account.',
     options: [['net', 'Online'], ['phone', 'On my device'], ['own', 'My own AI']] },
   { id: 'talkPause', group: 'voice', label: 'Time to find your words', def: 1900,
     help: 'In conversations, the microphone stops after this silence. You can always stop it yourself.',
@@ -40,7 +41,7 @@ export const SETTINGS = [
   { id: 'autoplay', group: 'sound', label: 'Read aloud by itself', def: true,
     help: 'The lines of conversations and the words of listening exercises. Otherwise, tap “Listen”.',
     options: [[true, 'Yes'], [false, 'No']] },
-  { id: 'speed', group: 'sound', label: 'Speed of the voices', def: 1,
+  { id: 'speed', group: 'sound', label: 'Speed of the voices', def: 1, quick: {},
     help: 'The “Slow” button on a word is always there too.',
     options: [[0.7, 'Slow'], [0.85, 'Unhurried'], [1, 'Normal']] },
   { id: 'accent', group: 'sound', label: 'Favourite accent', def: 'fr-FR',
@@ -70,7 +71,7 @@ export const SETTINGS = [
   { id: 'remind', group: 'daily', label: 'Remind me to back up my progress', def: 21,
     options: [[7, 'Every week'], [21, 'Every 3 weeks'], [0, 'Never']] },
 
-  { id: 'theme', group: 'look', label: 'Theme', def: 'auto',
+  { id: 'theme', group: 'look', label: 'Theme', def: 'auto', quick: { auto: 'Auto' },
     options: [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Like the phone']], old: (read) => read('si.theme.v1') },
   { id: 'ahead', group: 'look', label: 'Load sounds and videos ahead', def: true, device: true,
     help: 'No: less mobile data, but a short wait when you open a card.',
@@ -151,10 +152,10 @@ export const RECORDS = {
   'si.review.v1': 'cards to review', 'si.grammar.v1': 'stars and records', 'si.pictures.v1': 'best scores, pictures seen',
   'si.fauxamis.v1': 'cards known', 'si.phrasal.v1': 'cards known', 'si.idioms.v1': 'cards known', 'si.verbs.v1': 'verbs known',
   'si.pron.v1': 'best scores', 'si.sounds.v1': 'map of sounds', 'si.roleplay.v1': 'stars, last kind of conversation',
-  'si.terms.v1': 'stars', 'si.daily.v1': 'the daily path and the level (chosen on the home page, it also moves by itself)',
+  'si.terms.v1': 'stars', 'si.heart.v1': 'stars', 'si.podcasts.v1': 'favourite shows, last one played', 'si.daily.v1': 'the daily path and the level (chosen on the home page, it also moves by itself)',
   'si.recent.v1': 'last words', 'si.backup.v1': 'date of the last copy', 'si.notice': 'a message kept during a reload',
   'si.charter.v1': 'version of the charter already read',
   'si.stt.v1': 'the recogniser is downloaded', 'si.chat.v1': 'the conversation AI is downloaded',
-  'si.own.v1': 'the key of the learner’s own AI: never in a backup',
+  'si.own.login.v1': 'while the learner connects their own AI', 'si.own.v1': 'the key of the learner’s own AI: never in a backup',
   'si.theme.v1': 'old: now the setting "theme"',
 };

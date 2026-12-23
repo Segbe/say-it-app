@@ -1,4 +1,4 @@
-// Module "Workshop" (?m=workshop): eleven workshops in one place, each at
+// Module "Workshop" (?m=workshop): thirteen workshops in one place, each at
 // ?m=workshop&s=<id> (see SUBS), some with a lesson opened by &l=<lesson>.
 import { h, parkFrames, unparkFrames } from './dom.js';
 import { stopListening } from './sayit.js';
@@ -11,6 +11,8 @@ import { mountShadowing } from './shadowing.js';
 import { mountSounds } from './sounds.js';
 import { mountRoleplay } from './roleplay.js';
 import { mountTerms } from './terms.js';
+import { mountHeart } from './heart.js';
+import { mountPodcasts } from './podcasts.js';
 import { mountGrammar } from './grammar.js';
 import { mountPictures } from './pictures.js';
 import { mountReview, reviewCounts, onReviewChange, registerDeck } from './review.js';
@@ -19,8 +21,10 @@ import { officialLinks } from './official.js';
 
 export const SUBS = [
   { id: 'sounds', title: 'The sounds', glyph: 'ʁ', desc: 'U or ou, an or on, the French r… See the mouth, hear the difference, say it. And your own sound map.', mount: mountSounds, stat: '19 sounds' },
-  { id: 'roleplay', title: 'Role-plays', glyph: '…', desc: 'At the café, the doctor’s, the town hall, a job interview: they speak, you answer out loud.', mount: mountRoleplay, stat: '18 scenes' },
-  { id: 'terms', title: 'Words for real life', glyph: '“”', desc: 'Doctor, flat, payslip, train: the words and sentences daily life in France asks for, checked against official sites.', mount: mountTerms, stat: '261 words · 113 sentences' },
+  { id: 'roleplay', title: 'Role-plays', glyph: '…', desc: 'At the café, the doctor’s, the town hall, a job interview: they speak, you answer out loud.', mount: mountRoleplay, stat: '26 scenes' },
+  { id: 'heart', title: 'The heart', glyph: '♥\uFE0E', desc: 'Say what you feel, flirt, comfort a friend. And learn grammar, the Moon or the offside rule in love letters.', mount: mountHeart, stat: '55 love lines · 12 letters' },
+  { id: 'podcasts', title: 'Podcasts', glyph: '▶\uFE0E', desc: 'French radio, storytellers and teachers: shows chosen by level, to play here.', mount: mountPodcasts, stat: '46 shows' },
+  { id: 'terms', title: 'Words for real life', glyph: '“”', desc: 'Doctor, flat, payslip, train, feelings: the words and sentences daily life in France asks for.', mount: mountTerms, stat: '431 words · 189 sentences' },
   { id: 'grammar', title: 'Grammar', glyph: 'le', desc: 'French grammar from A1 to B2 in one-minute lessons and games, with the traps English sets.', mount: mountGrammar, stat: '68 lessons · 368 exercises' },
   { id: 'fauxamis', title: 'False friends', glyph: '≠', desc: 'Actuellement is not “actually”. Lookalikes that fool English speakers.', bank: fauxamisBank, store: 'si.fauxamis.v1', unit: 'words' },
   { id: 'pictures', title: 'What is this called?', glyph: '?', desc: 'A picture, a few seconds: name it in French, with le or la. Drawings, silhouettes and real photos.', mount: mountPictures, stat: '2,161 pictures · 25 themes' },
@@ -40,12 +44,15 @@ function knownOf(store) {
 /** Quick links: the hub, and every workshop (the current one starts again). */
 function subnav(sub, go) {
   const due = reviewCounts().due;
-  return h('nav', { class: 'asubnav', 'aria-label': 'Workshops' },
+  const nav = h('nav', { class: 'asubnav', 'aria-label': 'Workshops' },
       h('a', { href: '?m=workshop', class: 'ahome', onclick: (e) => { e.preventDefault(); go(null); } }, '← Workshop'),
       SUBS.map((s) => h('a', {
         href: `?m=workshop&s=${s.id}`, class: `apill a-${s.id}`, 'aria-current': s.id === sub.id ? 'page' : null,
         onclick: (e) => { e.preventDefault(); go(s.id, { fresh: s.id === sub.id }); },
       }, s.title, s.id === 'revisions' && due ? h('span', { class: 'abadge' }, String(due)) : null)));
+  // The current one in sight, wherever it is in the row (measured from its neighbour: the current one is pinned, style.css).
+  requestAnimationFrame(() => { const b = nav.querySelector('[aria-current]')?.previousElementSibling; if (b) nav.scrollLeft = b.offsetLeft + b.offsetWidth - 60; });
+  return nav;
 }
 /** Header of a workshop: quick links and title. */
 function header(sub, go) {
@@ -78,7 +85,7 @@ function hub(root, go) {
     h('section', { class: 'ahero' },
       h('p', { class: 'akicker' }, 'Workshop'),
       h('h1', {}, 'Go further than the word.'),
-      h('p', {}, 'Eleven workshops to understand French the way people speak it, and to say it naturally. Real voices, exercises, and reviews that come back at the right time.'),
+      h('p', {}, 'Thirteen workshops to understand French the way people speak it, and to say it naturally. Real voices, exercises, and reviews that come back at the right time.'),
       due ? h('a', { href: '?m=workshop&s=revisions', class: 'acta', onclick: (e) => { e.preventDefault(); go('revisions'); } }, `↻ ${due} card${due > 1 ? 's' : ''} to review today`) : null),
     h('div', { class: 'agrid' }, SUBS.map(tile)),
     officialLinks(),
