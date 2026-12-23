@@ -5,7 +5,7 @@
 //    "I'm" and "I am", "gonna" and "going to" both count as right.
 import { get } from './settings.js';
 import { h, live } from './dom.js';
-import { watchCards } from './prefetch.js';
+import { playUrl, stopAudio } from './audio.js';
 import { addReview, registerDeck, reviewToggle } from './review.js';
 import { shuffle } from './bank.js';
 import { norm } from './score.js';
@@ -45,22 +45,30 @@ export function diff(expected, typed) {
 // ---------------------------------------------------------------- views
 const catOf = (id) => data.cats.find((c) => c.id === id);
 
+/** speech/<id>-slow.mp3 and -real.mp3 (scripts/speech-voices.py): a device's
+ * voice reads every word of a sentence, it can't say "chais pas". */
+const sound = (it, kind) => `speech/${it.id}-${kind}.mp3`;
+function hear(it, kind, label, main) {
+  const b = h('button', { type: 'button', class: `play ${main ? '' : 'quiet'}`.trim() }, h('span', { class: 'ic', 'aria-hidden': 'true' }), label);
+  b.addEventListener('click', () => playUrl(sound(it, kind), b));
+  return b;
+}
+const both = (it) => h('div', { class: 'row spplay' }, hear(it, 'real', 'As people say it', true), hear(it, 'slow', 'Slowly'));
+
 function heardLine(it) {
   return h('p', { class: 'heard', lang: 'fr' }, h('span', { class: 'hlabel' }, 'you hear'), h('span', { class: 'hbubble' }, it.heard));
 }
 
-function sentenceCard(it, ctx) {
-  const card = h('article', { class: 'card spcard' },
-    h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', ctx.sayButton(it.fr)),
+function sentenceCard(it) {
+  return h('article', { class: 'card spcard' },
+    h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)),
     heardLine(it),
+    both(it),
     h('p', { class: 'spnote' }, it.note),
     h('div', { class: 'row' }, reviewToggle('speech', it.id)));
-  card.prefetch = () => ctx.findRecording(it.fr);
-  return card;
 }
 
-let stopWatch = () => {};
-function learnView(ctx, render) {
+function learnView(render) {
   const c = catOf(state.cat) || data.cats[0];
   const n = data.cats.indexOf(c);
   const chips = h('div', { class: 'gchips' }, data.cats.map((x, i) => {
@@ -68,8 +76,7 @@ function learnView(ctx, render) {
     b.addEventListener('click', () => { state.cat = x.id; render(); });
     return b;
   }));
-  const cards = c.ids.map((id) => sentenceCard(byId.get(id), ctx));
-  requestAnimationFrame(() => { stopWatch(); stopWatch = watchCards(cards, 4); });
+  const cards = c.ids.map((id) => sentenceCard(byId.get(id)));
   const next = n < data.cats.length - 1 ? h('button', { type: 'button', class: 'ghost', onclick: () => { state.cat = data.cats[n + 1].id; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, `${data.cats[n + 1].title} →`) : null;
   const dictate = h('button', { type: 'button', class: 'primary', onclick: () => { state.view = 'dict'; state.dictCat = c.id; startDictation(c.ids); render(); } }, 'Take the dictation for this theme');
   return [
@@ -99,23 +106,18 @@ function dictSetup(render) {
     h('section', { class: 'card dhow' },
       h('h2', {}, 'Dictation'),
       h('p', {}, 'Listen to a sentence as many times as you like, then write it. Accents are checked gently: a missing one does not count as a mistake.'),
-      h('p', { class: 'note' }, 'A human voice when Tatoeba has recorded the sentence, otherwise your device’s voice (it links words less).')),
+      h('p', { class: 'note' }, 'You hear each sentence the way people really say it. “Slowly” gives every sound, if you need it.')),
     h('div', { class: 'stickybar' }, chips),
     h('div', { class: 'row' }, go),
   ];
 }
 
-function dictQuestion(ctx, render) {
+function dictQuestion(render) {
   const run = state.run;
   const it = run.items[run.i];
-  const play = h('button', { type: 'button', class: 'play bigplay' }, h('span', { class: 'ic', 'aria-hidden': 'true' }), 'Listen');
-  const voice = h('p', { class: 'note' });
-  play.addEventListener('click', async () => {
-    run.plays++;
-    const rec = await ctx.playSentence(it.fr, play);
-    voice.textContent = rec ? `Human voice: ${rec.audio.author || 'anonymous'} (${rec.audio.license}), Tatoeba` : 'Device voice (synthesised)';
-    play.lastChild.textContent = 'Listen again';
-  });
+  const play = hear(it, 'real', 'Listen', true);
+  play.classList.add('bigplay');
+  play.addEventListener('click', () => { run.plays++; play.lastChild.textContent = 'Listen again'; });
   const input = h('input', { type: 'text', class: 'dinput', lang: 'fr', placeholder: 'Write what you hear…', 'aria-label': 'What you hear', autocomplete: 'off', autocapitalize: 'sentences', spellcheck: 'false', enterkeyhint: 'done' });
   const out = h('div', { class: 'feedback', 'aria-live': 'polite' });
   const check = h('button', { type: 'button', class: 'primary' }, 'Check');
@@ -134,6 +136,7 @@ function dictQuestion(ctx, render) {
       h('p', { class: 'dwords', lang: 'fr' }, d.words.map((w, i) => h('span', { class: d.ok[i] ? 'w ok' : 'w miss' }, w))),
       h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)),
       heardLine(it),
+      both(it),
       h('p', { class: 'spnote' }, it.note),
       nextB);
     nextB.focus();
@@ -143,13 +146,10 @@ function dictQuestion(ctx, render) {
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); finish(input.value); } });
   const pct = Math.round((run.i / run.items.length) * 100);
   const bar = h('div', { class: 'pbar' }, h('span', { class: 'pfill', 'data-pct': String(pct) }), h('span', { class: 'plabel' }, `${run.i + 1} / ${run.items.length} · ${run.score} right`));
-  // Look up the next recording while this one is being typed.
-  const nx = run.items[run.i + 1];
-  if (nx) ctx.findRecording(nx.fr);
   return [bar,
     h('section', { class: 'card quiz dict' },
       h('p', { class: 'gkicker' }, catOf(it.cat).title),
-      h('div', { class: 'row' }, play), voice,
+      h('div', { class: 'row' }, play, hear(it, 'slow', 'Slowly')),
       input,
       h('div', { class: 'row' }, check, reveal),
       out),
@@ -174,7 +174,6 @@ export async function mountSpeech(root, ctx) {
     return;
   }
   const render = () => {
-    stopWatch(); stopWatch = () => {};
     const tabs = h('div', { class: 'segs', role: 'group', 'aria-label': 'Section' },
       ['learn', 'Understand', 'dict', 'Dictation'].reduce((acc, v, i, a) => {
         if (i % 2) return acc;
@@ -182,30 +181,29 @@ export async function mountSpeech(root, ctx) {
         b.addEventListener('click', () => { state.view = v; state.run = null; render(); });
         return [...acc, b];
       }, []));
-    const head = h('div', { class: 'vhead' }, ctx.header(), h('p', { class: 'note' }, `${data.count} everyday sentences, ${data.cats.length} patterns. In spoken French words link up, shrink and disappear: learn to recognise them.`), tabs);
+    const head = h('div', { class: 'vhead' }, ctx.header(), h('p', { class: 'note' }, `${data.count} everyday sentences, ${data.cats.length} patterns. In spoken French words link up, shrink and disappear: learn to recognise them. Tap “Slowly”, then “As people say it”: it isn’t the same sentence any more.`), h('p', { class: 'note' }, 'Recorded with a synthetic French voice, told exactly which sounds to drop.'), tabs);
     let body;
-    if (state.view === 'learn') body = learnView(ctx, render);
+    if (state.view === 'learn') body = learnView(render);
     else if (!state.run) body = dictSetup(render);
     else if (state.run.i >= state.run.items.length) body = dictResults(render);
-    else body = dictQuestion(ctx, render);
+    else body = dictQuestion(render);
     root.replaceChildren(head, ...body);
     for (const el of root.querySelectorAll('.pfill')) el.style.width = `${el.dataset.pct}%`;
     if (state.view === 'dict' && state.run && state.run.i < state.run.items.length) root.querySelector('.bigplay')?.focus({ preventScroll: true });
   };
   render();
-  return () => { stopWatch(); stopWatch = () => {}; };
+  return () => stopAudio();
 }
 
 registerDeck({
   id: 'speech',
   title: 'Natural speech',
   load,
-  flash: (it, ctx) => {
-    const play = h('button', { type: 'button', class: 'play' }, h('span', { class: 'ic', 'aria-hidden': 'true' }), 'Listen');
-    play.addEventListener('click', () => ctx.playSentence(it.fr, play));
+  flash: (it) => {
+    const play = hear(it, 'real', 'Listen', true);
     return {
       front: [h('p', { class: 'fq' }, 'What do you hear?'), h('div', { class: 'row' }, play)],
-      back: [h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)), heardLine(it), h('p', { class: 'spnote' }, it.note)],
+      back: [h('p', { class: 'spwritten', lang: 'fr' }, it.fr, ' ', sayIt(it.fr)), heardLine(it), both(it), h('p', { class: 'spnote' }, it.note)],
     };
   },
 });

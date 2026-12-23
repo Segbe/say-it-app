@@ -6,6 +6,7 @@
 | SCOWL (Kevin Atkinson, http://wordlist.aspell.net), through the npm package `wordlist-english` | `docs/english.txt`: common English words | SCOWL licence (free use with its copyright notice: Copyright 2000-2016 by Kevin Atkinson), package MIT |
 | Lefff (B. Sagot, Inria), through `french-verbs-lefff` and `french-words-gender-lefff` (RosaeNLG) | conjugations in `data/verbs/lefff.json`, `data/verb-forms.json` and `docs/verbs.json`; missing genders | LGPL-LR (Lefff); Apache-2.0 (packages) |
 | Transformers.js 4.3.2, `docs/vendor/transformers.min.js` | speech recognition | Apache-2.0, © Hugging Face (`docs/vendor/LICENSE-transformers.txt`) |
+| Recordings in `docs/speech/` | “Natural speech” | made with Piper's “siwis” voice, from the SIWIS French speech corpus, CC BY 4.0 (https://datashare.is.ed.ac.uk/handle/10283/2353) |
 | ONNX Runtime Web, `docs/vendor/ort-*` | speech recognition | MIT, © Microsoft (`docs/vendor/LICENSE-onnxruntime.txt`) |
 | Whisper Base (`onnx-community/whisper-base`, from OpenAI) | downloaded by the browser from Hugging Face on first use; not stored here | MIT |
 | LFM2.5 1.2B Instruct (Liquid AI, `LiquidAI/LFM2.5-1.2B-Instruct-ONNX`) | free conversations; downloaded by the browser from Hugging Face if the learner asks for it; not stored here | LFM Open License v1.0 |

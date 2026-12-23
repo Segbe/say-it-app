@@ -32,6 +32,7 @@ const PAGES = {
         [a('http://www.lexique.org', 'Lexique 3'), ' (New & Pallier, CC BY-SA): pronunciations. ', a('https://almanach.inria.fr/software_and_resources/custom/Alexina-en.html', 'Lefff'), ' (Inria): conjugations.'],
         [a('http://wordlist.aspell.net', 'SCOWL'), ': the list of English words.'],
         [a('https://tatoeba.org', 'Tatoeba'), ': sentences said by real people.'],
+        ['“Natural speech”: a synthetic voice, ', a('https://github.com/OHF-Voice/piper1-gpl', 'Piper'), ' “siwis”, made from the ', a('https://datashare.is.ed.ac.uk/handle/10283/2353', 'SIWIS French corpus'), ' (CC BY 4.0).'],
         [a('https://archive.org/details/tv', 'Internet Archive'), ': short clips of France 24.'])),
     sec('The modules',
       p('Verbs: 74 everyday verbs. Expressions: 70 everyday expressions, checked in Wiktionnaire.'),

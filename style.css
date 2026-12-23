@@ -886,3 +886,4 @@ button.tword { text-decoration: underline; text-decoration-color: var(--accent);
 .welcome { padding-bottom: 0; } .welcome h2 { outline: none; } .welcome .csum { margin-bottom: 8px; } .welcome .row { position: sticky; bottom: 0; margin-inline: -22px; padding: 12px 22px 18px; background: var(--card); }
 .ownform { display: grid; gap: 10px; } .setmore:empty { display: none; } .setmore .own { padding: 0; border: 0; box-shadow: none; background: none; } .setmore .own h2 { font-size: 17px; }
 .setopts .seg { padding-inline: 12px; }
+.play.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); } .play.quiet .ic { background: var(--line); } .play.quiet .ic::before { border-left-color: var(--ink); } .spplay { gap: 10px; }

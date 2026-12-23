@@ -1,7 +1,7 @@
 // Service worker: makes Say it installable and opens instantly, even offline.
 // Only the app's own files are cached. Dictionary lookups (/api/) always go to
 // the network, so results are never stale and nothing personal is stored.
-const VERSION = 'say-it-v13';
+const VERSION = 'say-it-v14';
 // The speech runtime (vendor/, 27 MB) has its own cache, kept across app
 // updates; its name changes only when the runtime itself changes.
 const VENDOR_CACHE = 'say-it-vendor-tjs4.3.2';
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
     // Revalidate with the server (cheap 304s) so a new version shows up at once,
     // instead of waiting for the browser's 10-minute HTTP cache on GitHub Pages.
     (e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })).then((res) => {
-      if (res.ok && (SHELL.includes(url.pathname) || url.pathname === BASE + 'words.csv' || url.pathname === BASE + 'english.txt' || url.pathname.startsWith(BASE + 'shared/') || url.pathname.startsWith(BASE + 'pics/'))) {
+      if (res.ok && (SHELL.includes(url.pathname) || url.pathname === BASE + 'words.csv' || url.pathname === BASE + 'english.txt' || url.pathname.startsWith(BASE + 'shared/') || url.pathname.startsWith(BASE + 'pics/') || url.pathname.startsWith(BASE + 'speech/'))) {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));
       }
