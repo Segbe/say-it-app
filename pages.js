@@ -36,7 +36,7 @@ const PAGES = {
         [a('https://archive.org/details/tv', 'Internet Archive'), ': short clips of France 24.'])),
     sec('The modules',
       p('Verbs: 74 everyday verbs. Expressions: 70 everyday expressions, checked in Wiktionnaire.'),
-      p('Workshop: 19 sound lessons, 18 role-plays, 261 words and 113 sentences for daily life, 68 grammar lessons (368 exercises), 67 false friends, 75 verbs with their little word and 56 sentences of natural speech, all written for Say it.'),
+      p('Workshop: 19 sound lessons, 18 role-plays, 261 words and 113 sentences for daily life, 68 grammar lessons (368 exercises), 67 false friends, 75 verbs with their little word and 55 sentences of natural speech, all written for Say it.'),
       p('The themes for life in France follow the public services’ own pages (', a('https://www.service-public.gouv.fr', 'Service Public'), ', ', a('https://www.ameli.fr', 'Ameli'), '), linked in each one. Informal words were checked in the dictionaries named under the list.'),
       p('“What is this called?”: 2,161 pictures. Fluent Emoji by Microsoft (MIT), silhouettes from ', a('https://game-icons.net', 'game-icons.net'), ' (CC BY 3.0) and photos from Wikimedia Commons, credited under each one.')),
     sec('Voice and AI',
