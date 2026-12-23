@@ -83,7 +83,9 @@ export function parseTv(data, phrase, max = 6) {
     if (/\{\{\{chat\}\}\}[\s-]*gpt/i.test(raw)) continue; // the robot, not the cat
     const ex = excerpt(raw, phrase);
     if (!ex || !isFrench(around) || !isFrench(ex.text)) continue;
-    seen.add(id);
+    const said = ex.text.slice(0, 60); // the same report is often broadcast twice
+    if (seen.has(said)) continue;
+    seen.add(id).add(said);
     const img = String(f.__img__ || '');
     const at = raw.indexOf('{{{');
     const report = /<\/?font/.test(raw.slice(Math.max(0, at - 80), at + 80));
