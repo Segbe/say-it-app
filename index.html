@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: https://archive.org https://*.archive.org https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'self' blob: https://upload.wikimedia.org https://api.tatoeba.org https://audio.tatoeba.org; connect-src 'self' https://fr.wiktionary.org https://en.wiktionary.org https://api.tatoeba.org https://fr.wikipedia.org https://archive.org https://huggingface.co https://*.hf.co; frame-src https://archive.org; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types say-it; upgrade-insecure-requests">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Say it · French for English speakers</title>
+<meta name="description" content="Learn to say French: real human voices, pronunciation tips for English speakers, grammar from A1 to B2, verbs, everyday words and conversations. Free, no account.">
+<meta name="theme-color" content="#0f2350">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" id="home">Say<span> it</span></a>
+  <span class="tag">French, for English speakers</span>
+  <nav class="modules" aria-label="Modules">
+    <a href="./" id="m-pron" aria-current="page"><span class="mi" aria-hidden="true">Aa</span><span>Pronunciation</span></a>
+    <a href="?m=verbs" id="m-verbs"><span class="mi" aria-hidden="true">→</span><span>Verbs</span></a>
+    <a href="?m=expressions" id="m-idioms"><span class="mi" aria-hidden="true">“ ”</span><span>Expressions</span></a>
+    <a href="?m=workshop" id="m-atelier"><span class="mi" aria-hidden="true">✦</span><span>Workshop</span><span class="due" id="due" hidden></span></a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="band" id="band">
+    <h1 class="lead" id="lead">See it, say it, get it.</h1>
+    <form id="search" role="search" autocomplete="off" novalidate>
+      <label for="q" class="sr">French or English word</label>
+      <div class="combo">
+        <input id="q" name="q" type="search" placeholder="French or English…" maxlength="48"
+          spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="search"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
+        <ul id="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
+      </div>
+      <button type="submit" id="go">Look up</button>
+    </form>
+
+    <div id="start">
+      <p class="hint">Words that trip up English speakers</p>
+      <div class="chips" id="chips">
+        <button type="button" lang="fr" data-w="rue">rue</button>
+        <button type="button" lang="fr" data-w="roue">roue</button>
+        <button type="button" lang="fr" data-w="un">un</button>
+        <button type="button" lang="fr" data-w="bonjour">bonjour</button>
+        <button type="button" lang="fr" data-w="grenouille">grenouille</button>
+        <button type="button" lang="fr" data-w="yaourt">yaourt</button>
+        <button type="button" lang="fr" data-w="écureuil">écureuil</button>
+        <button type="button" lang="fr" data-w="feuille">feuille</button>
+        <button type="button" lang="fr" data-w="huit">huit</button>
+        <button type="button" lang="fr" data-w="pneu">pneu</button>
+        <button type="button" lang="fr" data-w="serrurerie">serrurerie</button>
+        <button type="button" lang="fr" data-w="hier">hier</button>
+        <button type="button" lang="fr" data-w="beaucoup">beaucoup</button>
+        <button type="button" lang="fr" data-w="monsieur">monsieur</button>
+        <button type="button" lang="fr" data-w="femme">femme</button>
+        <button type="button" lang="fr" data-w="août">août</button>
+      </div>
+      <div id="recent-wrap" hidden>
+        <p class="hint">Your last words</p>
+        <div class="chips" id="recent"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" aria-live="polite"></section>
+  <section id="verbs" class="verbs" hidden></section>
+  <section id="idioms" class="verbs idioms" hidden></section>
+  <section id="atelier" hidden></section>
+</main>
+<button type="button" id="totop" class="totop" aria-label="Back to top" hidden>↑</button>
+
+<footer class="foot">
+  <p>Open data: <a href="https://en.wiktionary.org" rel="noopener noreferrer">Wiktionary</a> and <a href="https://fr.wiktionary.org" rel="noopener noreferrer">Wiktionnaire</a> (CC BY-SA),
+  recordings from <a href="https://commons.wikimedia.org" rel="noopener noreferrer">Wikimedia Commons</a> and <a href="https://lingualibre.org" rel="noopener noreferrer">Lingua Libre</a>,
+  sentences and voices from <a href="https://tatoeba.org" rel="noopener noreferrer">Tatoeba</a>, France 24 clips from the <a href="https://archive.org/details/tv" rel="noopener noreferrer">Internet Archive</a>, pronunciations from <a href="http://www.lexique.org" rel="noopener noreferrer">Lexique 3</a> (New &amp; Pallier, CC BY-SA), conjugations from the <a href="https://almanach.inria.fr/software_and_resources/custom/Alexina-en.html" rel="noopener noreferrer">Lefff</a> (Inria).
+  No ads, no trackers: the page can only contact these sources.</p>
+  <p>Workshop: 19 sound lessons, 14 role-plays, 240 words and 105 sentences for daily life, 68 grammar lessons (368 exercises), 67 false friends, 75 verbs with their little word, 70 expressions and 58 sentences of natural speech, all written for Say it. Themes for life in France follow the public services’ own pages (Service Public, Ameli), linked in each one.</p>
+  <p>“What is this called?”: 2,161 pictures: Fluent Emoji (MIT), game-icons.net silhouettes (CC BY 3.0) and photos from Wikimedia Commons, credited under each one.</p>
+  <p>Speech recognition: <a href="https://github.com/openai/whisper">Whisper</a> (MIT) on your device, with <a href="https://github.com/huggingface/transformers.js">Transformers.js</a>. The model comes from Hugging Face; your voice never leaves the phone.</p>
+  <p>No account, no cookie, no tracking. Your progress stays on your device; you can keep a copy. French speaker learning English? See the sister site, <a href="https://segbe.github.io/dites-le-app/" lang="fr">Dites-le</a>.</p>
+</footer>
+</body>
+</html>

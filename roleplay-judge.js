@@ -1,0 +1,40 @@
+// Did the learner's answer do the job? Pure functions, no DOM.
+// A free answer is fine: it counts when it holds one word of each needed group
+// ("café|crème" and "voudrais|plaît"), or is close to a model answer. A known
+// poor answer ("Je veux un café") is recognised first, with its reason.
+import { norm, scoreSpeech } from './score.js';
+
+// Slips that are never right, whatever the scene.
+const SLIPS = [
+  [/\bje suis (\w+ ){0,2}(ans|faim|soif|chaud|froid|peur|sommeil)\b/, 'Age, hunger, heat, cold and fear take “avoir”: “j’ai trente ans”, “j’ai faim”.'],
+  [/\bje suis (excité|excitée|pleine|plein)\b/, 'Careful: “je suis excité” sounds sexual and “je suis plein” means drunk. Say “j’ai hâte” or “je n’ai plus faim”.'],
+  [/\bj'ai (allé|venu|arrivé|parti|né|resté|tombé|descendu à|entré|sorti hier)/, 'Verbs of movement make the past with “être”: “je suis allé(e)”, “je suis arrivé(e)”.'],
+  [/\bpour (deux|trois|quatre|cinq|six|sept|huit|neuf|dix|plusieurs) (ans|mois|semaines|jours|heures)\b.*\b(j'habite|je travaille|j'apprends)|\b(j'habite|je travaille|j'apprends).*\bpour (deux|trois|quatre|cinq|six|sept|huit|neuf|dix|plusieurs) (ans|mois|semaines|jours|heures)\b/, 'For something still going on, use “depuis” and the present: “j’habite ici depuis deux ans”.'],
+  [/\b(attendre|attends|attend|cherche|chercher|regarde|écoute) (pour|à|au)\b(?! (la|le) (maison|gare|télé|radio))/, 'Chercher, attendre, regarder and écouter take no preposition: “je cherche un appartement”.'],
+  [/\bvisiter (mes|mon|ma|un|une) (ami|amie|amis|parents|mère|père|copain|copine)\b/, 'You “visit” a place, but “rendre visite à” or “aller voir” a person.'],
+  [/\b(beaucoup|trop|assez) (des|du)\b/, 'After a quantity, just “de”: “beaucoup de gens”, “trop de sucre”.'],
+  [/\bje voudrais que je\b/, 'Same person twice: use the infinitive, “je voudrais partir”.'],
+  [/\bdans le (matin|soir|après midi)\b/, 'No “dans”: “le matin”, “le soir”.'],
+];
+
+export function judge(turn, heard) {
+  const words = new Set(norm(heard || ''));
+  if (!words.size) return { r: 'none' };
+  const best = (list, get) => list.map((x) => ({ x, s: scoreSpeech(get(x), heard).score })).sort((a, b) => b.s - a.s)[0];
+  const model = best(turn.ok, (x) => x);
+  const said = norm(heard).join(' ');
+  const slip = SLIPS.find(([re]) => re.test(said));
+  if (slip) return { r: 'poor', why: slip[1], model: model.x, score: model.s };
+  const poor = best(turn.no, (x) => x.s);
+  // Blame it only if its own words (absent from the good answers) were said:
+  // "I have a meeting" is one word away from "I have a rendezvous", and fine.
+  const fine = new Set(turn.ok.flatMap(norm).concat(turn.need.flat().flatMap(norm)));
+  const faulty = norm(poor.x.s).filter((w) => !fine.has(w));
+  if (poor.s >= 85 && poor.s > model.s && faulty.every((w) => words.has(w))) return { r: 'poor', why: poor.x.why, model: model.x, score: model.s };
+  // "d'un café", "l'adresse": the word without its elided article counts too.
+  for (const w of [...words]) if (w.includes("'")) words.add(w.slice(w.indexOf("'") + 1));
+  const met = turn.need.filter((g) => g.includes('*') || g.some((w) => norm(w).every((t) => words.has(t))));
+  const r = model.s >= 70 || met.length === turn.need.length ? 'good' : met.length ? 'almost' : 'off';
+  return { r, model: model.x, score: model.s };
+}
+export const starsOf = (good, n) => (good >= n ? 3 : good >= n * 0.75 ? 2 : good >= n * 0.5 ? 1 : 0);
