@@ -11,6 +11,13 @@ const SENSITIVE = /(?<!\p{L})(tu(er|é|ée|és|ées|ent|erie|eur|eurs)|mort(s|e|
 // Heavy topics that are allowed, but shown after lighter ones.
 const HEAVY = /(?<!\p{L})(cancers?|incendies?|feux|flammes|séismes?|inondations?|maladies?|crises?|procès|prison|police|violen\p{L}*|combats?|conflits?|militaires?|soldats?|nucléaires?|évacu\p{L}*|drames?|dramatiques?)(?!\p{L})/giu;
 
+// Some broadcasts filed as French carry English subtitles: there the word shown is
+// not the word said, so the captions themselves have to read as French.
+const count = (text, re) => (text.match(re) || []).length;
+const EN = /(?<![\p{L}'’-])(the|and|of|is|are|was|were|to|in|with|that|this|which|for|he|his|she|they|be|been|you|it|its|have|has|had|we|from|by|at|but|not|there|about|will|would)(?![\p{L}'’-])/giu;
+const FR = /(?<!\p{L})(le|la|les|des|du|de|un|une|et|est|sont|était|que|qui|dans|pour|pas|avec|sur|ce|cette|ces|il|elle|ils|elles|nous|vous|je|au|aux|par|mais|plus|se|ne|sa|son|ses|leur|très|où|[ldjcsnmt]['’]\p{L}+|qu['’]\p{L}+)(?!\p{L})/giu;
+export const isFrench = (text) => { const en = count(text, EN); return en === 0 || count(text, FR) > en * 3; };
+
 // `start` is the second when the subtitle appears, and subtitles come after the
 // voice: 1-4 s in a report prepared in advance (its subtitles are coloured),
 // 5-9 s in the studio, where they are typed live (measured against the picture).
@@ -73,8 +80,9 @@ export function parseTv(data, phrase, max = 6) {
     // The word looked up doesn't count: someone may well look up "guerre".
     const around = clean(raw.replace(/\{\{\{.*?\}\}\}/g, ' '), 6000);
     if (SENSITIVE.test(around)) continue;
+    if (/\{\{\{chat\}\}\}[\s-]*gpt/i.test(raw)) continue; // the robot, not the cat
     const ex = excerpt(raw, phrase);
-    if (!ex) continue;
+    if (!ex || !isFrench(around) || !isFrench(ex.text)) continue;
     seen.add(id);
     const img = String(f.__img__ || '');
     const at = raw.indexOf('{{{');
