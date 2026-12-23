@@ -80,6 +80,16 @@ export function genderSlip(said, lex = lexiconNow()) {
   }
   return null;
 }
+// English in the middle of a sentence. None of these is a French word.
+const PLAIN = /(?<!\p{L})(the|and|you|your|with|please|thank|thanks|yes|hello|what|this|that|have|would|want|some|my|is|are|how|where|because|need|don['’]t|it['’]s|i['’]m)(?!\p{L})/giu;
+const SAID = { please: 's’il vous plaît', thanks: 'merci', thank: 'merci' };
+/** English words, said by the learner: { why }, or null. One may be a name or a title; two are not. */
+export function englishSlip(said) {
+  const w = new Set((said.match(PLAIN) || []).map((x) => x.toLowerCase()));
+  const one = [...w].find((x) => SAID[x]);
+  if (w.size < 2) return one ? { why: `In French: “${SAID[one]}”.` } : null;
+  return { why: 'Part of your sentence is in English. Try again with simple French words, or tap “A hint”.' };
+}
 // Said to a question, these answer nothing.
 const EMPTY = /^(d’accord|je comprends|c’est noté|très bien|merci|oui|oh|ah)\b[^!?]*(je comprends|d’accord|c’est gentil|pour l’information|merci)?\.?$/i;
 const OFF = word('en tant qu’ia|une ia|modèle de langage|jeu de rôle|assistant|l’utilisateur|mon personnage');

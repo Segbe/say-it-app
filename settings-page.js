@@ -2,18 +2,24 @@
 // here when a setting is added. A faulty entry is skipped, never the page.
 import { h } from './dom.js';
 import { online } from './online.js';
+import { ownCard } from './own-ai.js';
 import { GROUPS, SETTINGS, get, set, chosen, resetAll } from './settings.js';
 
 const shown = (s) => !s.site || online();
+
+/** What an option needs besides being chosen. */
+const MORE = { talk: () => (get('talk') === 'own' ? ownCard() : null) };
 
 function row(s) {
   const id = `set-${s.id}`;
   const box = h('div', { class: 'segs setopts', role: 'radiogroup', 'aria-labelledby': id });
   const state = h('p', { class: 'note setask' }, 'Not chosen yet: the app will ask you.');
+  const more = h('div', { class: 'setmore' });
   const paint = () => {
     const now = get(s.id);
     for (const b of box.children) { const on = b.value0 === now; b.setAttribute('aria-checked', String(on)); b.tabIndex = on || (now === null && b === box.firstChild) ? 0 : -1; }
     state.hidden = now !== null;
+    if (MORE[s.id]) more.replaceChildren(...[MORE[s.id]()].filter(Boolean));
   };
   for (const [v, label] of s.options) {
     const b = h('button', { type: 'button', class: 'seg', role: 'radio', 'data-v': String(v) }, label);
@@ -31,7 +37,7 @@ function row(s) {
     next.focus();
   });
   paint();
-  return { id: s.id, paint, el: h('div', { class: 'setrow', 'data-setting': s.id }, h('h3', { id }, s.label), box, state, s.help ? h('p', { class: 'note' }, s.help) : null) };
+  return { id: s.id, paint, el: h('div', { class: 'setrow', 'data-setting': s.id }, h('h3', { id }, s.label), box, state, more, s.help ? h('p', { class: 'note' }, s.help) : null) };
 }
 
 /** go: { back(), level(), backup() } from app.js. */

@@ -28,8 +28,8 @@ export const SETTINGS = [
     help: 'Online: a much bigger model, usually better with an accent; the recording is sent to Cloudflare, turned into text, then deleted. On my device: nothing is sent, but it is less accurate (77 MB to download once).',
     options: [['net', 'Online'], ['phone', 'On my device']] },
   { id: 'talk', group: 'voice', label: 'The AI in free conversations', def: null, device: true, site: true,
-    help: 'Online: the cleverest; the text of the conversation is sent to Cloudflare and not kept. On my device: nothing is sent, but it is more limited. It is installed with the first conversation (760 MB).',
-    options: [['net', 'Online'], ['phone', 'On my device']] },
+    help: 'Online: free, nothing to install; the text of the conversation is sent to Cloudflare and not kept. On my device: free, nothing is sent, but it is more limited (760 MB to download with the first conversation). My own AI: Claude, ChatGPT or Mistral, with a key from your own account.',
+    options: [['net', 'Online'], ['phone', 'On my device'], ['own', 'My own AI']] },
   { id: 'talkPause', group: 'voice', label: 'Time to find your words', def: 1900,
     help: 'In conversations, the microphone stops after this silence. You can always stop it yourself.',
     options: [[1200, '1 s'], [1900, '2 s'], [3000, '3 s'], [5000, '5 s']] },
@@ -155,5 +155,6 @@ export const RECORDS = {
   'si.recent.v1': 'last words', 'si.backup.v1': 'date of the last copy', 'si.notice': 'a message kept during a reload',
   'si.charter.v1': 'version of the charter already read',
   'si.stt.v1': 'the recogniser is downloaded', 'si.chat.v1': 'the conversation AI is downloaded',
+  'si.own.v1': 'the key of the learner’s own AI: never in a backup',
   'si.theme.v1': 'old: now the setting "theme"',
 };

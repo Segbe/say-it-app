@@ -1,17 +1,19 @@
 // Role-plays · Free talk: the learner says what they like, an AI answers in
-// character. Two ways: online (relay/index.js on Cloudflare: nothing to
-// install, after the learner agreed), or on the device
-// (chat-worker.js, one download of about 760 MB, for full privacy). Without
-// either, the written scene goes on by itself (freetalk-brain.js).
+// character. Three ways: online and free (relay/index.js on Cloudflare: nothing
+// to install, after the learner agreed), on the device (chat-worker.js, one
+// download of about 760 MB, for full privacy), or the learner's own Claude,
+// ChatGPT or Mistral (own-ai.js). Without any, the written scene goes on by
+// itself (freetalk-brain.js).
 import { get, set } from './settings.js';
 import { h, stepDone, WHOLE } from './dom.js';
 import { sayButton } from './sentences.js';
 import { canRecognise, prepareRecognition, hearOnce } from './sayit.js';
 import { stopAudio } from './audio.js';
 import { scriptURL } from './trust.js';
-import { starsOf } from './roleplay-judge.js';
+import { starsOf, surely } from './roleplay-judge.js';
 import { online, relay } from './online.js';
-import { MAX_TURNS, DISTRESS, readTurn, reactionMessages, cleanReaction, plan, compose, fixMessages, cleanFix, genderSlip } from './freetalk-brain.js';
+import { askOwn, connected, ownCard, trouble } from './own-ai.js';
+import { MAX_TURNS, DISTRESS, readTurn, reactionMessages, cleanReaction, plan, compose, fixMessages, cleanFix, genderSlip, englishSlip } from './freetalk-brain.js';
 import { lexicon } from './lexicon.js';
 
 const READY_KEY = 'si.chat.v1';
@@ -29,15 +31,17 @@ const jobs = new Map();
 const onProgress = new Set();
 
 // ------------------------------------------------------------- online
-/** Which AI: 'net', 'phone', or null when never chosen (settings.js). */
+/** Which AI: 'net', 'phone', 'own', or null when never chosen (settings.js). */
 const engineOf = () => (online() ? get('talk') : 'phone');
 export const usesNet = () => engineOf() === 'net';
+export const usesOwn = () => engineOf() === 'own' && Boolean(connected());
 /** Can a conversation start now, without a set-up card? */
-export const ready = () => (usesNet() || (engineOf() === 'phone' && installed()));
+export const ready = () => (usesNet() || usesOwn() || (engineOf() === 'phone' && installed()));
 
 /** One turn, online: { reply, goals, check }. Throws 'daily limit', 'slow down', 'busy'… */
 async function askOnline(scene, history, done) {
-  const out = await relay('/talk', JSON.stringify({ scene: scene.id, talk: history.slice(-9), done: [...done].map((i) => i + 1) }), 15000);
+  const reached = [...done].map((i) => i + 1);
+  const out = usesOwn() ? await askOwn(scene, history, reached) : await relay('/talk', JSON.stringify({ scene: scene.id, talk: history.slice(-9), done: reached }), 15000);
   if (typeof out.reply !== 'string' || !out.reply) throw new Error('busy');
   const c = out.check || {};
   return { reply: out.reply, goals: (Array.isArray(out.goals) ? out.goals : []).map((n) => n - 1).filter((i) => i >= 0 && i < scene.turns.length), check: { kind: String(c.kind || 'none'), word: String(c.word || ''), better: String(c.better || ''), correction: String(c.correction || ''), why: String(c.why || '') } };
@@ -111,6 +115,7 @@ export async function uninstall() {
 /** The card shown before the first use. done(): ready to talk. */
 export function setupCard(done) {
   if (!engineOf()) return onlineCard(done);
+  if (engineOf() === 'own') return ownCard(done, () => set('talk', 'net'));
   return installCard(done);
 }
 function onlineCard(done) {
@@ -122,6 +127,7 @@ function onlineCard(done) {
       h('li', {}, 'Don’t give your real details: make up a name, a date, a number.'),
       h('li', {}, 'The AI can be wrong, and gives no medical or financial advice.')),
     h('div', { class: 'row' }, btn('primary big', 'OK, start', () => { set('talk', 'net'); done(); })),
+    btn('link-btn', 'Use my own Claude, ChatGPT or Mistral', () => { box.replaceWith(ownCard(done, () => done())); }),
     btn('link-btn', `I’d rather keep everything on my device (${MEGABYTES} MB)`, () => { set('talk', 'phone'); box.replaceWith(installCard(done)); }));
   return box;
 }
@@ -171,7 +177,8 @@ function installCard(done) {
  */
 export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
   const lang = scene.c === 'CA' ? 'fr-CA' : undefined;
-  let net = usesNet(); // online, until the day's allowance is used up
+  let net = usesNet() || usesOwn(); // led by an AI, until its allowance or its credit is used up
+  let stopped = LIMIT;
   const lead = net;
   lexicon().catch(() => { /* genders are then not checked */ });
   const done = new Set();
@@ -270,7 +277,7 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     if (!live) return;
     log.querySelector('.rpb.wait')?.remove();
     const { met, ...found } = readTurn(scene, done, said);
-    const g = found.slip ? null : genderSlip(said);
+    const g = found.slip ? null : genderSlip(said) || englishSlip(said);
     const slip = found.slip || (g && { why: g.why, model: g.better });
     tick(met);
     const p = plan(scene, done, asked, said, met.length);
@@ -293,7 +300,7 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     history.push({ me: false, text: reply });
     voice(theirs.b, reply);
     if (slip) tip(mine.b, { why: slip.why, better: slip.model });
-    if (over) lock(true); else lock(false, net || !lead ? '' : LIMIT);
+    if (over) lock(true); else lock(false, net || !lead ? '' : stopped);
     down();
     if (!lead && !slip && said.split(' ').length > 2) {
       try {
@@ -314,10 +321,12 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     theirs.b.classList.add('wait');
     down();
     let out;
-    // What the scene's own rules already recognise: the AI won't ask for it again.
-    const { met, slip } = readTurn(scene, new Set(done), said);
+    // What the scene's own rules surely recognise: the AI won't ask for it again.
+    const { met: likely, slip } = readTurn(scene, new Set(done), said);
+    const met = likely.filter((i) => surely(scene.turns[i], said));
     try { out = await askOnline(scene, history, new Set([...done, ...met])); } catch (e) {
       if (e.message === 'daily limit') net = false;
+      else if (usesOwn() && trouble(e)) { net = false; stopped = trouble(e); }
       return false;
     }
     if (!live) return true;
@@ -335,7 +344,7 @@ export function freeTalk(box, scene, ctx, { onEnd, buttons }) {
     else if (c.kind === 'french' && cleanFix(said, c.correction)) tip(mine.b, { better: c.correction, why: c.why, ai: 'net' });
     // The AI saw nothing: the app's own rules are surer than it.
     else if (slip) tip(mine.b, { why: slip.why, better: slip.model });
-    else { const g = genderSlip(said); if (g) tip(mine.b, g); }
+    else { const g = genderSlip(said) || englishSlip(said); if (g) tip(mine.b, g); }
     lock(over);
     down();
     if (over) finish();

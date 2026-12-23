@@ -9,7 +9,8 @@ import { sayButton } from './sentences.js';
 import { canRecognise, prepareRecognition, hearOnce } from './sayit.js';
 import { stopAudio } from './audio.js';
 import { judge, starsOf } from './roleplay-judge.js';
-import { freeTalk, setupCard, installed, ready, usesNet, uninstall, release, MEGABYTES } from './freetalk.js';
+import { freeTalk, setupCard, installed, ready, usesNet, usesOwn, uninstall, release, MEGABYTES } from './freetalk.js';
+import { connected } from './own-ai.js';
 
 const STORE = 'si.roleplay.v1';
 const WHERE = { CA: 'Québec', BE: 'Belgium', CH: 'Switzerland' };
@@ -60,8 +61,9 @@ export async function mountRoleplay(root, ctx) {
         b.append(h('span', { class: 'rpicon', 'aria-hidden': 'true' }, s.icon), h('span', {}, h('strong', {}, s.title, s.c ? [' ', h('span', { class: `tflag ${s.c}` }, WHERE[s.c])] : null), h('span', { class: `glv l${s.level}` }, `${LEVELS[s.level]} · ${s.turns.length} turns`)), stars(best[s.id] || 0));
         return b;
       }))]),
-      free && usesNet() ? h('p', { class: 'note' }, 'The AI (Gemma, by Google) answers online, at Cloudflare: only the text is sent, and it isn’t kept. It can be wrong, and gives no medical or financial advice. ', h('a', { href: '?m=settings' }, 'Change →')) : null,
-      free && !usesNet() && ready() ? h('p', { class: 'note' }, 'A small AI (LFM2.5, by Liquid AI) runs on your device: it can be wrong, and gives no medical or financial advice. ', installed() ? btn('link-btn', `Delete the AI (free ${MEGABYTES} MB)`, async () => { await uninstall(); menu(); }) : null) : null,
+      free && usesNet() ? h('p', { class: 'note' }, 'The free AI (Gemma, by Google) answers online, at Cloudflare: only the text is sent, and it isn’t kept. It can be wrong, and gives no medical or financial advice. ', h('a', { href: '?m=settings' }, 'Change →')) : null,
+      free && usesOwn() ? h('p', { class: 'note' }, `${connected().name} (by ${connected().by}) answers, on your own account: only the text is sent, straight to them. It can be wrong, and gives no medical or financial advice. `, h('a', { href: '?m=settings' }, 'Change →')) : null,
+      free && !usesNet() && !usesOwn() && ready() ? h('p', { class: 'note' }, 'A small AI (LFM2.5, by Liquid AI) runs on your device: it can be wrong, and gives no medical or financial advice. ', installed() ? btn('link-btn', `Delete the AI (free ${MEGABYTES} MB)`, async () => { await uninstall(); menu(); }) : null) : null,
       h('p', { class: 'note' }, 'Your answer is judged on the words that matter: several ways of saying it are accepted.'));
   }
 
@@ -82,7 +84,7 @@ export async function mountRoleplay(root, ctx) {
         buttons: { stars, again: () => btn('primary', 'Play again', () => { playFree(s); top(); }), menu: () => btn('ghost', 'All scenes', () => { menu(); top(); }) },
       });
     };
-    if (usesNet()) { queueMicrotask(begin); return; }
+    if (usesNet() || usesOwn()) { queueMicrotask(begin); return; }
     box.append(setupCard(begin));
     if (installed()) box.querySelector('.ftsetup').dataset.auto = '1';
   }
