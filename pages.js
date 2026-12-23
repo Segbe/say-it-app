@@ -20,7 +20,7 @@ const SUMMARY = [
   ['Be respectful with the AI.', 'Nothing hateful, sexual or threatening in the conversations.'],
   ['Protect yourself.', 'Never give your real details: make up a name, a date, a number.'],
   ['Say it is a learning tool, provided as it is.', `${NOT_ADVICE} The app and the AI can be wrong.`],
-  ['Your progress stays on this device.', online() ? 'Your voice and your conversations are only sent if you choose to.' : 'So do your voice and your conversations.'],
+  ['Your progress and your AI key stay on this device. We keep nothing about you.', online() ? 'Your voice and your conversations are only sent if you choose to.' : 'So do your voice and your conversations.'],
 ];
 const summary = () => h('ul', { class: 'csum' }, SUMMARY.map(([b, t]) => h('li', {}, h('b', {}, b), ' ', t)));
 
@@ -59,6 +59,7 @@ const PAGES = {
       p('This site was designed and built with Claude, the AI made by ', a('https://www.anthropic.com', 'Anthropic'), '. Much of the text, the lessons and the dialogues was written with its help: mistakes are possible, so please report them.'),
       p('Say it is not affiliated with Anthropic, OpenAI, Mistral AI, OpenRouter, Groq, Apple, France 24, or the publishers, dictionaries and public services it names.')),
     sec('Your data',
+      p('We keep no personal data at all: no name, no key, no recording, no conversation, no progress. We have no database.'),
       ul('No account, no cookie, no advertising, no audience measurement.',
         'Your progress and your settings are kept in your browser, on your device. We can’t see them. To erase them, delete the site’s data.',
         online() ? 'Online listening and online AI, only if you choose them: the recording or the text goes through Cloudflare to be processed, and we don’t keep it. Your IP address is used for a moment to limit abuse.' : 'Your voice and your conversations are processed on your device: they are not sent anywhere.',
