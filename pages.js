@@ -10,7 +10,7 @@ const ul = (...x) => h('ul', {}, x.map((y) => h('li', {}, y)));
 const sec = (title, ...x) => h('section', { class: 'card' }, h('h2', {}, title), x);
 
 /** Raise it when the summary changes in a way people should read again. */
-export const CHARTER = 1;
+export const CHARTER = 2;
 /** In the legal notice and in the welcome: the same words. */
 const NOT_ADVICE = 'The scenes about health, work or money are language exercises: they don’t replace a professional’s advice.';
 const CHARTER_KEY = 'si.charter.v1';
