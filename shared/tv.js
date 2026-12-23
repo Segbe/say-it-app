@@ -29,7 +29,8 @@ export function tvUrl(phrase, hits = 60) {
 
 /** About `span` words each side of the words found, marked {{{…}}} by the search. */
 function excerpt(raw, phrase, span = 13) {
-  const text = clean(raw, 4000)
+  // Pieces of colour tags cut in two by the search: ="#00ffff"> or 00">.
+  const text = clean(raw.replace(/<\/?font[^>]*>/g, ' ').replace(/[\w="#]*">/g, ' … '), 4000)
     // The search glues pieces of captions together: "là.ans", "maison}}}?le".
     .replace(/\}\}\}\p{L}+/gu, '}}} …').replace(/([.?!])\p{Ll}\p{L}*/gu, '$1 …');
   const words = text.split(' ');
